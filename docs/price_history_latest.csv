@@ -113,7 +113,6 @@ MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính Corsair CX750 White ATX 3
 MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính MSI MAG A850GN ATX 3.1 PCIe 5.1 850W 80 Plus Gold MAG-A850GN-PCIE5,1.900.000,+0%,+0%,,,https://memoryzone.com.vn/nguon-may-tinh-msi-mag-a850gn-atx-3-1-pcie-5-1-850w-80-plus-gold
 MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính MSI MAG A850GL PCIE5 850W 80 Plus Gold MAG-A850GL-PCIE5,2.400.000,+0%,+0%,,,https://memoryzone.com.vn/nguon-may-tinh-msi-mag-a850gl-pcie5-850w-80-plus-gold-mag-a850gl-pcie5
 MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính Corsair RM850e ATX 3.1 850W Cybenetics Gold CP-9020296-NA,2.650.000,+0%,+0%,,,https://memoryzone.com.vn/nguon-may-tinh-corsair-rm850e-atx-3-1-850w-cybenetics-gold-cp-9020296-na
-MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính Corsair RM850e White ATX 3.1 850W Cybenetics Gold CP-9020293-NA,2.850.000,+0%,+0%,,,https://memoryzone.com.vn/nguon-may-tinh-corsair-rm850e-white-atx-3-1-850w-cybenetics-gold-cp-9020293-na
 MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính SuperFlower ZILLION FG GOLD 850W ATX 3.1 80 Plus Gold SF-850Z12FG,2.890.000,+0%,+0%,,,https://memoryzone.com.vn/nguon-may-tinh-superflower-zillion-fg-gold-850w-atx-3-1-80-plus-gold
 MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính ASUS TUF Gaming 850W Gold EVO 80 Plus Gold TUF-GAMING-850G-EVO,2.990.000,+0%,+0%,,,https://memoryzone.com.vn/nguo-n-ma-y-ti-nh-asus-tuf-gaming-850w-gold-evo-80-plus-gold-tuf-gaming-850g-evo
 MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính MSI PRO A1000PL PCIE5 1000W 80 Plus Platinum PRO-A1000PL-PCIE5,3.650.000,+0%,+0%,,,https://memoryzone.com.vn/nguon-may-tinh-msi-pro-a1000pl-pcie5-1000w-80-plus-platinum-pro-a1000pl-pcie5
@@ -121,6 +120,7 @@ MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính SuperFlower ZILLION SFX 8
 MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính Corsair RM1000e 1000W ATX 3.1 Cybenetics Gold CP-9020297-NA,3.650.000,+0%,+0%,,,https://memoryzone.com.vn/nguon-may-tinh-corsair-rm1000e-atx-3-1-cybenetics-gold-cp-9020297-na
 MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính SuperFlower ZILLION SFX 850W ATX 3.1 White 80 Plus Gold SF-850Z92SFG(WH),3.750.000,+0%,+0%,,,https://memoryzone.com.vn/nguon-may-tinh-superflower-zillion-sfx-850w-atx-3-1-white-80-plus-gold-sf-850z92sfg-wh
 MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính ASUS TUF Gaming 1200W Gold EVO 80 Plus Gold TUF-GAMING-1200G-EVO,4.590.000,+0%,+0%,,,https://memoryzone.com.vn/nguo-n-ma-y-ti-nh-asus-tuf-gaming-1200w-gold-evo-80-plus-gold-tuf-gaming-1200g-evo
+MemoryZone,PSU - Nguồn máy tính,Nguồn máy tính Corsair RM1000x Shift 2025 ATX 3.1 1000W 80 Plus Gold CP-9020300-NA,4.590.000,+0%,+0%,,,https://memoryzone.com.vn/nguon-may-tinh-corsair-rm1000x-shift-2025-atx-3-1-1000w-80-plus-gold-cp-9020300-na
 MemoryZone,Màn hình,Màn hình MSI PRO MP225 E12VL VA 21.45 inch FHD 120Hz,1.650.000,+0%,+0%,,,https://memoryzone.com.vn/man-hinh-msi-pro-mp225-e12vl-va-21-45-inch-fhd-120hz
 MemoryZone,Màn hình,Màn hình MSI PRO MP243L E14 IPS 24 inch FHD 144Hz HDR,2.050.000,+0%,+0%,,,https://memoryzone.com.vn/man-hinh-msi-pro-mp243l-e14-ips-24-inch-fhd-144hz-hdr
 MemoryZone,Màn hình,Màn hình MSI PRO MP273L E14 IPS 27 inch FHD 144Hz HDR,2.450.000,+0%,+0%,,,https://memoryzone.com.vn/man-hinh-msi-pro-mp273l-e14-ips-27-inch-fhd-144hz-hdr
@@ -449,13 +449,13 @@ ThinkPro,Màn hình,Dell SE2725HM (27Inch/ Full HD/ 5ms/ 100HZ/ 250cd/m2/ IPS/ B
 ThinkPro,Màn hình,Dell P3425WE (34Inch/ UWQHD (3440x1440)/ 5ms/ 300cd/m2/ IPS/ Lan/USB-C),15.790.000,+0%,+0%,,,https://thinkpro.vn/man-hinh/dell-p3425we-34inch-uwqhd-5ms-ips-lan-usb-c
 ThinkPro,Màn hình,Dell Pro 24 Plus QHD P2425D (23.8Inch/ 2K/ 5ms/ 100HZ/ IPS),6.379.000,+0%,+0%,,,https://thinkpro.vn/man-hinh/dell-pro-24-plus-qhd-p2425d-238inch-2k-5ms-100hz-ips
 ThinkPro,Màn hình,Dell Pro E2425HSM (23.8Inch/ Full HD/ 5ms/ 100HZ/ 250cd/m2/ VA/ Tích hợp Loa),3.290.000,+0%,+0%,,,https://thinkpro.vn/man-hinh/dell-pro-e2425hsm-238inch-full-hd-5ms-100hz-va-tich-hop-loa
-Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 TEAMGROUP T-CREATE EXPERT 128GB 6400MHz (2x64GB) BLACK,70.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-teamgroup-t-create-expert-128gb-6400mhz-black
-Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 LEXAR THOR GEN 2 32GB 6000MHz AMD EXPO & Intel XMP 3.0 - BLACK,13.900.000,+0%,-6.7%,,,https://hoanghapc.vn/ram-ddr5-lexar-thor-gen-2-32gb-6000mhz
+Hoàng Hà PC (Hà Nội),RAM,RAM DDR4 HIKSEMI ARMOR 16GB 3200Mhz (1x16GB) BLACK - HSC416U32D2,2.350.000,+0%,-6%,,,https://hoanghapc.vn/ram-ddr4-hiksemi-armor-16gb-3200mhz-black
 Hoàng Hà PC (Hà Nội),RAM,RAM Server DDR5 V-Color PC5-44800 96GB 5600MHz ECC REG - CL46 (TR596G56D446),79.990.000,+0%,+0%,,,https://hoanghapc.vn/ram-server-d5-v-color-pc5-44800-96gb-5600mhz-ecc-reg-cl46
+Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 KINGSTON 64GB 5600MHz ECC DIMM,90.000.000,,,,,https://hoanghapc.vn/ram-ddr5-kingston-64gb-5600mt-s-ecc-rdimm
+Hoàng Hà PC (Hà Nội),RAM,RAM DDR4 AGI TURBOJET UD848 32GB 3600MHz (16Gx2) RGB - CL18,7.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr4-agi-turbojet-ud848-32gb-3600mhz-rgb
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 KINGSTON 32GB 5600MHz ECC Reg DIMM - CL46,42.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-d5-kingston-32gb-5600mhz-ecc-reg-dimm-cl46
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 RGB SIMORCHIP RX-1 32GB (2x16GB) 6000Mhz - CL32,13.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-rgb-simorchip-rx-1-32gb-6000mhz
-Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 SIMORCHIP EX-1 16GB 6000Mhz (1x16G) CL32,6.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-simorchip-ex-1-16gb-6000mhz
-Hoàng Hà PC (Hà Nội),RAM,RAM DDR4 AGI TURBOJET UD848 32GB 3600MHz (16Gx2) RGB - CL18,7.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr4-agi-turbojet-ud848-32gb-3600mhz-rgb
+Hoàng Hà PC (Hà Nội),RAM,RAM DDR4 HIKSEMI FUTURE 16GB 3200MHZ U10 U-DIMM - HSC416U32C2,3.000.000,,+0%,,,https://hoanghapc.vn/ram-d4-hiksemi-future-16gb-3200mhz-u10-u-dimm
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 TEAMGROUP T-FORCE DELTA RGB 32GB 5600Mhz (1x32GB) BLACK - TRAY,15.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-teamgroup-t-force-delta-rgb-32gb-5600mhz-tray
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 TEAMGROUP T-FORCE DELTA RGB 64GB 5600Mhz (2x32GB) BLACK - TRAY,27.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-teamgroup-t-force-delta-rgb-64gb-5600mhz-tray
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 RGB SIMORCHIP RX-1 16GB (1x16GB) 6000Mhz - CL32,6.600.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-rgb-simorchip-rx-1-16gb-6000mhz
@@ -464,7 +464,8 @@ Hoàng Hà PC (Hà Nội),RAM,RAM DDR4 PNY XLR8 16GB 3200MHz (1x16GB) - MD16GD43
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR4 CORSAIR VENGEANCE LPX 16GB 3200MHz (1x16GB),3.500.000,+0%,+7.7%,,,https://hoanghapc.vn/ram-corsair-vengeance-lpx-16gb-ddr4-3200mhz
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 CORSAIR VENGEANCE 16GB 5600MHz (1x16G) CL40,3.990.000,+0%,-43%,,,https://hoanghapc.vn/ram-ddr5-corsair-vengeance-16gb-5600mhz
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 LEXAR THOR GEN 2 64GB (2x32GB) 6000MHz AMD EXPO & Intel XMP 3.0 - BLACK,27.900.000,+0%,-6.7%,,,https://hoanghapc.vn/ram-ddr5-lexar-thor-gen-2-64gb-2x32gb-6000mhz
-Hoàng Hà PC (Hà Nội),RAM,RAM DDR4 HIKSEMI ARMOR 16GB 3200Mhz (1x16GB) BLACK - HSC416U32D2,2.350.000,+0%,-6%,,,https://hoanghapc.vn/ram-ddr4-hiksemi-armor-16gb-3200mhz-black
+Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 SIMORCHIP EX-1 16GB 6000Mhz (1x16G) CL32,6.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-simorchip-ex-1-16gb-6000mhz
+Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 TEAMGROUP T-CREATE EXPERT 128GB 6400MHz (2x64GB) BLACK,70.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-teamgroup-t-create-expert-128gb-6400mhz-black
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR4 TEAMGROUP T-FORCE DARK Zα 32GB 3200MHz (2x16GB) BLACK,7.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr4-teamgroup-t-force-dark-z-32gb
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 GSKILL RIPJAWS M5 NEO RGB 64GB 6000MHz (2x32G) WHITE,25.990.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-gskill-ripjaws-m5-neo-rgb-64gb-6000mhz-w
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 TEAMGROUP T-FORCE DELTA RGB 16GB 6000MHz (1x16GB) BLACK,7.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-d5-teamgroup-t-force-delta-rgb-16gb-6000mhz
@@ -472,7 +473,6 @@ Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 KINGSTON FURY BEAST RGB EXPO 16GB 6000MHz
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 KINGSTON FURY BEAST EXPO 16GB 6000MHz (1x16G) CL36,7.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-kingston-fury-beast-expo-16gb-6000mhz
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 GSKILL RIPJAWS M5 NEO RGB 64GB 6000MHz (2x32G) BLACK,25.990.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-gskill-ripjaws-m5-neo-rgb-64gb-6000mhz-bk
 Hoàng Hà PC (Hà Nội),RAM,RAM DDR5 KINGSTON FURY BEAST RGB 32GB 5600MHz (2x16G) CL40,14.000.000,+0%,+0%,,,https://hoanghapc.vn/ram-ddr5-kingston-fury-beast-32gb-5600mhz-rgb
-Hoàng Hà PC (Hà Nội),RAM,RAM DDR4 KINGMAX ZEUS DRAGON RGB 32GB 3600MHz (1x32GB),4.400.000,+0%,,,,https://hoanghapc.vn/ram-ddr4-kingmax-zeus-dragon-rgb-32gb-3600mhz
 Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD Kioxia Exceria Plus G3 2TB M.2 PCIe Gen4 x4 (Đọc 5000MB/s - Ghi 3900MB/s),7.500.000,+0%,+0%,,,https://hoanghapc.vn/o-cung-ssd-kioxia-exceria-plus-g3-2tb
 Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD Sandisk Optimus GX Pro 850X 2TB M.2 PCIe 4x4 (Đọc 7300MB/s - Ghi 6600MB/s),24.000.000,+0%,+0%,,,https://hoanghapc.vn/o-cung-ssd-sandisk-optimus-gx-pro-850x-2tb
 Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD Biwin Black Opal NV3500 512GB M.2 2280 PCIe 3.0x4 (Đọc: 3500MB/s - Ghi: 2500MB/s),2.900.000,+0%,-3.3%,,,https://hoanghapc.vn/o-cung-ssd-biwin-black-opal-nv3500-512gb
