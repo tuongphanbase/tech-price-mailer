@@ -18,10 +18,10 @@ MemoryZone,SSD,SSD Western Digital Blue SN5100 1TB PCIe Gen4 x4 NVMe M.2 WDS100T
 MemoryZone,SSD,SSD WD Black SN7100 1TB PCIe Gen4 x4 NVMe M.2 WDS100T4X0E,4.450.000,+0%,-3.1%,,,https://memoryzone.com.vn/ssd-wd-black-sn7100-1tb-pcie-gen4-x4-nvme-m-2-wds100t4x0e
 MemoryZone,SSD,SSD HP FX900 Plus 2TB M.2 PCIe 4.0 x4 NVMe 7F618AA,5.950.000,+0%,+0%,,,https://memoryzone.com.vn/ssd-hp-fx900-plus-2tb-m-2-pcie-4-0-x4-nvme-7f618aa
 MemoryZone,SSD,SSD Biwin Black Opal NV7400 2TB M.2 PCIe Gen4 x4 NVMe BNV740002TB-RGX,6.600.000,,,,,https://memoryzone.com.vn/ssd-biwin-black-opal-nv7400-2tb-m-2-pcie-gen4-x4-nvme-bnv740002tb-rgx
-MemoryZone,SSD,SSD Kioxia Exceria Pro G2 1TB M.2 PCIe Gen5 x4 BiCS FLASH LVE10Z1T02G8,6.900.000,,,,,https://memoryzone.com.vn/ssd-kioxia-exceria-pro-g2-1tb-m-2-pcie-gen5-x4-bics-flash-lve10z1t02g8
+MemoryZone,SSD,SSD Kioxia Exceria Pro G2 1TB M.2 PCIe Gen5 x4 BiCS FLASH LVE10Z1T02G8,6.900.000,+0%,,,,https://memoryzone.com.vn/ssd-kioxia-exceria-pro-g2-1tb-m-2-pcie-gen5-x4-bics-flash-lve10z1t02g8
 MemoryZone,SSD,SSD SanDisk Optimus 5100 1TB PCIe Gen4 x4 NVMe M.2 SDSP51100TAN-000E0,6.900.000,+0%,,,,https://memoryzone.com.vn/ssd-sandisk-optimus-5100-1tb-pcie-gen4-x4-nvme-m-2-sdsp51100tan-000e0
 MemoryZone,SSD,SSD Samsung 990 Pro 1TB PCIe Gen 4.0 x4 NVMe V-NAND M.2 2280 MZ-V9P1T0BW (Nhập Khẩu),6.990.000,+0%,+0%,,,https://memoryzone.com.vn/ssd-samsung-990-pro-1tb-pcie-gen-4-0-x4-nvme-v-nand-m-2-2280-mz-v9p1t0bw-nhap-khau
-MemoryZone,SSD,SSD Samsung 9100 Pro 1TB PCIe Gen5 x4 NVMe MZ-VAP1T0BW,7.350.000,+0%,-3.9%,,,https://memoryzone.com.vn/ssd-samsung-9100-pro-1tb-pcie-gen5-x4-nvme-mz-vap1t0bw
+MemoryZone,SSD,SSD Samsung 9100 Pro 1TB PCIe Gen5 x4 NVMe MZ-VAP1T0BW,7.350.000,+0%,,,,https://memoryzone.com.vn/ssd-samsung-9100-pro-1tb-pcie-gen5-x4-nvme-mz-vap1t0bw
 MemoryZone,SSD,SSD Kioxia Exceria Plus G4 2TB M.2 PCIe Gen5 x4 BiCS FLASH LVD10Z002TG8,7.850.000,,,,,https://memoryzone.com.vn/ssd-kioxia-exceria-plus-g4-2tb-m-2-pcie-gen5-x4-bics-flash-lvd10z002tg8
 MemoryZone,SSD,SSD SanDisk Optimus GX 7100 1TB PCIe Gen4 x4 NVMe M.2 SDSP71100TAN-000E0,7.990.000,+0%,,,,https://memoryzone.com.vn/ssd-sandisk-optimus-gx-7100-1tb-pcie-gen4-x4-nvme-m-2-sdsp71100tan-000e0
 MemoryZone,Laptop,"Laptop Lenovo V14 G5 IRL 83HD0062VA (i5-13420H, Intel Graphics, RAM 16GB DDR5, SSD 512GB, 14 Inch IPS FHD 60Hz, NoOS)",22.500.000,+0%,+0%,,,https://memoryzone.com.vn/laptop-lenovo-v14-g5-83hd0062va
@@ -62,7 +62,7 @@ MemoryZone,HDD,HDD Synology HAT5320 4TB 3.5 inch SATA 512MB Cache 7200RPM HAT532
 MemoryZone,HDD,HDD Synology HAT3320 Plus 8TB 3.5 inch SATA 512MB Cache 7200 RPM HAT3320-8T,11.990.000,-4.8%,-4.8%,,,https://memoryzone.com.vn/hdd-synology-hat3320-8tb-3-5-inch-sata-512mb-cache-7200-rpm-hat3320-8t
 MemoryZone,HDD,HDD WD Ultrastar DC HA340 8TB 3.5 inch SATA III 256MB Cache 7200RPM WUS721208BLE6L4,12.550.000,+0%,+4.7%,,,https://memoryzone.com.vn/hdd-wd-ultrastar-dc-ha340-8tb-3-5-inch-sata-iii-256mb-cache-7200rpm-wus721208ble6l4
 MemoryZone,HDD,HDD WD Red Plus 10TB 3.5 inch SATA III 512MB Cache 7200RPM WD100EFGX,12.900.000,+0%,+0%,,,https://memoryzone.com.vn/hdd-wd-red-plus-10tb-3-5-inch-sata-iii-512mb-cache-7200rpm-wd100efgx
-MemoryZone,HDD,HDD WD Ultrastar DC HA340 10TB 3.5 inch SATA III 512MB Cache 7200RPM WUS721210BLE6L4,14.500.000,-2.7%,,,,https://memoryzone.com.vn/hdd-wd-ultrastar-dc-ha340-10tb-3-5-inch-sata-iii-512mb-cache-7200rpm-wus721210ble6l4
+MemoryZone,HDD,HDD WD Ultrastar DC HA340 10TB 3.5 inch SATA III 512MB Cache 7200RPM WUS721210BLE6L4,14.500.000,-2.7%,-2.7%,,,https://memoryzone.com.vn/hdd-wd-ultrastar-dc-ha340-10tb-3-5-inch-sata-iii-512mb-cache-7200rpm-wus721210ble6l4
 MemoryZone,HDD,HDD Synology HAT3310 Plus 12TB 3.5 inch SATA 512MB Cache 7200 RPM HAT3310-12T,15.750.000,,,,,https://memoryzone.com.vn/hdd-synology-hat3310-12tb-3-5-inch-sata-256mb-cache-7200-rpm-hat3310-12t
 MemoryZone,VGA - Card màn hình,VGA ARKTEK GTX 1660 Super 6GB GDDR6,4.650.000,+0%,+0%,,,https://memoryzone.com.vn/vga-arktek-gtx-1660-super-6gb-gddr6
 MemoryZone,VGA - Card màn hình,VGA MSI GeForce RTX 3050 VENTUS 2X E 6G OC GDDR6,5.690.000,+0%,+0%,,,https://memoryzone.com.vn/vga-msi-geforce-rtx-3050-ventus-2x-e-6g-oc-gddr6
@@ -202,7 +202,7 @@ GEARVN,VGA - Card màn hình,Card màn hình Zotac GEFORCE RTX 5060 Ti 8GB TWIN 
 GEARVN,VGA - Card màn hình,Card màn hình ASUS ROG Astral GeForce RTX 5080 16GB GDDR7 OC Edition (ROG-ASTRAL-RTX5080-O16G-GAMING) White Edition,77.990.000,-2.5%,-2.5%,,,https://gearvn.com/products/card-man-hinh-asus-rog-astral-geforce-rtx-5080-16gb-gddr7-oc-edition-rog-astral-rtx5080-o16g-gaming
 GEARVN,VGA - Card màn hình,Card màn hình Zotac GeForce RTX 5060 Twin Edge OC 8GB,12.490.000,+0%,+0%,,,https://gearvn.com/products/card-man-hinh-zotac-geforce-rtx-5060-twin-edge-oc-8gb
 GEARVN,VGA - Card màn hình,Card màn hình MSI GeForce RTX 5060 Shadow 2X OC 8GB,15.490.000,+0%,+0%,,,https://gearvn.com/products/card-man-hinh-msi-geforce-rtx-5060-shadow-2x-oc-8gb
-GEARVN,VGA - Card màn hình,Card màn hình ASUS ROG Astral GeForce RTX 5090 32GB GDDR7 OC White Edition (ROG-ASTRAL-RTX5090-O32G-GAMING-WHITE),242.990.000,+0%,+1.3%,,,https://gearvn.com/products/card-man-hinh-asus-rog-astral-geforce-rtx-5090-32gb-gddr7-oc-white-edition-rog-astral-rtx5090-o32g-gaming-white
+GEARVN,VGA - Card màn hình,Card màn hình ASUS ROG Astral GeForce RTX 5090 32GB GDDR7 OC White Edition (ROG-ASTRAL-RTX5090-O32G-GAMING-WHITE),242.990.000,+0%,+0%,,,https://gearvn.com/products/card-man-hinh-asus-rog-astral-geforce-rtx-5090-32gb-gddr7-oc-white-edition-rog-astral-rtx5090-o32g-gaming-white
 GEARVN,VGA - Card màn hình,Card màn hình Gigabyte GeForce RTX 5050 Gaming OC 8GB,9.490.000,+0%,+0%,,,https://gearvn.com/products/card-man-hinh-gigabyte-geforce-rtx-5050-gaming-oc-8gb
 GEARVN,VGA - Card màn hình,Card màn hình GIGABYTE Radeon RX 9070 GAMING OC 16G (GV-R9070GAMING OC-16GD),22.990.000,+0%,+0%,,,https://gearvn.com/products/card-man-hinh-gigabyte-radeon-rx-9070-gaming-oc-16g-gv-r9070gaming-oc-16gd
 GEARVN,VGA - Card màn hình,Card màn hình ASUS Prime Radeon RX 9070 XT OC Edition 16GB GDDR6 (PRIME-RX9070XT-O16G),32.990.000,+0%,,,,https://gearvn.com/products/card-man-hinh-asus-prime-radeon-rx-9070-xt-oc-edition-16gb
@@ -271,7 +271,7 @@ An Phát Computer (Hà Nội),Laptop,Laptop Acer Aspire Go 14 AI AG14-I71M-50AL 
 An Phát Computer (Hà Nội),Laptop,Laptop Lenovo IdeaPad Slim 3 14IWC11 83RQ002PVN (Intel Core 5 320 | Intel Graphics | 14 inch WUXGA IPS | 8GB | 512GB | Win 11 | Xám),22.990.000,+0%,+0%,,,https://www.anphatpc.com.vn/laptop-lenovo-ideapad-slim-3-14iwc11-83rq002pvn.html
 An Phát Computer (Hà Nội),Laptop,Laptop ASUS Vivobook Go 14 E1404FA-EB935W (AMD Mendocino R5 | AMD Radeon Graphics | 14.0-inch FHD | 16GB | 512GB | Windows 11 | Bạc),25.490.000,+0%,+32.8%,,,https://www.anphatpc.com.vn/laptop-asus-vivobook-go-14-e1404fa-eb935w.html
 An Phát Computer (Hà Nội),Laptop,Laptop Lenovo Yoga Pro 9 15N1X11 83SR001HVN (NVIDIA RTX Spark N1X | NVIDIA Blackwell RTX | 15.3 inch 2.5K | OLED | 64GB | 1TB | Windows 11 | Xám),129.990.000,+0%,+0%,,,https://www.anphatpc.com.vn/laptop-lenovo-yoga-pro-9-15n1x11-83sr001hvn.html
-An Phát Computer (Hà Nội),Laptop,Laptop ASUS ROG Strix G16 G614PP-TS112W (AMD Ryzen 9 8940HX | RTX 5070 | 16 inch WQXGA 300Hz | 16GB | 512GB | Win 11 | Xám),62.990.000,,,,,https://www.anphatpc.com.vn/laptop-asus-rog-strix-g16-g614pp-ts112w.html
+An Phát Computer (Hà Nội),Laptop,Laptop ASUS ROG Strix G16 G614PP-TS112W (AMD Ryzen 9 8940HX | RTX 5070 | 16 inch WQXGA 300Hz | 16GB | 512GB | Win 11 | Xám),62.990.000,+0%,,,,https://www.anphatpc.com.vn/laptop-asus-rog-strix-g16-g614pp-ts112w.html
 An Phát Computer (Hà Nội),Laptop,Laptop Thunderobot Gaming 911 S (Intel Core i5-13420H Processor | RTX 3050 | 15.6inch FHD | IPS | 144Hz | 16GB | 512GB | Windows 11 Pro | Đen),26.990.000,,,,,https://www.anphatpc.com.vn/laptop-thunderobot-gaming-911-s-rtx3050.html
 An Phát Computer (Hà Nội),Laptop,Laptop HP14-ep1200TU D0BG9PA (Intel Core Ultra 7 155H | 24GB | 512GB | Intel Arc | 14 inch FHD | Win 11 | Bạc),32.990.000,,,,,https://www.anphatpc.com.vn/laptop-hp14-ep1200tu-d0bg9pa.html
 An Phát Computer (Hà Nội),Laptop,Laptop HP EliteBook 6 G1i 13 BQ9M7PT (Intel Core Ultra 7 265U | 16GB | 512GB | 13.3 inch WUXGA | Win 11 Pro | Bạc),39.990.000,+11.4%,,,,https://www.anphatpc.com.vn/laptop-hp-elitebook-6-g1i-13-bq9m7pt.html
@@ -309,10 +309,10 @@ An Phát Computer (Hà Nội),HDD,Ổ Cứng Western Digital Purple Pro 12TB 3.5
 An Phát Computer (Hà Nội),HDD,"Ổ cứng HDD WD Ultrastar 22TB 3.5 512MB 7200RPM SATA, 512E SE NP3 DC HC570_ 0F48155 (WUH722222ALE6L4)",45.999.000,+0%,+0%,,,https://www.anphatpc.com.vn/o-cung-hdd-wd-ultrastar-22tb-3.5-512mb-7200rpm-sata-wuh722222ale6l4.html
 An Phát Computer (Hà Nội),HDD,"Ổ cứng HDD NAS Seagate Ironwolf Pro 6TB 3.5"" Sata (ST6000NT001)",12.999.000,+0%,,,,https://www.anphatpc.com.vn/o-cung-hdd-nas-seagate-ironwolf-pro-6tb-3-5-quot-sata-st6000ne000.html
 An Phát Computer (Hà Nội),HDD,Ổ cứng Seagate Skyhawk AI 20TB 3.5'' ST20000VE003 (Chuyên dụng cho Camera),35.999.000,+0%,,,,https://www.anphatpc.com.vn/o-cung-seagate-skyhawk-ai-20tb-3.5-st20000ve003-chuyen-dung-cho-camera.html
-An Phát Computer (Hà Nội),VGA - Card màn hình,VGA Asus ROG Astral RTX 5080 16GB GDDR7 OC (ROG-ASTRAL-RTX5080-O16G-GAMING),68.969.000,+15%,+0%,,,https://www.anphatpc.com.vn/vga-asus-rog-astral-rtx-5080-16gb-gddr7-oc.html
+An Phát Computer (Hà Nội),VGA - Card màn hình,VGA Asus ROG Astral RTX 5080 16GB GDDR7 OC (ROG-ASTRAL-RTX5080-O16G-GAMING),68.969.000,+15%,+15%,,,https://www.anphatpc.com.vn/vga-asus-rog-astral-rtx-5080-16gb-gddr7-oc.html
 An Phát Computer (Hà Nội),VGA - Card màn hình,VGA Gigabyte Radeon RX 6500 XT EAGLE 4G (GV-R65XTEAGLE-4GD),6.999.000,+0%,+0%,,,https://www.anphatpc.com.vn/vga-gigabyte-radeon-rx-6500-xt-eagle-4g-gv-r65xteagle-4gd.html
 An Phát Computer (Hà Nội),VGA - Card màn hình,VGA ASUS Dual RTX 5060 Ti 8GB GDDR7 OC (DUAL-RTX5060TI-O8G),20.000.000,+0%,+0%,,,https://www.anphatpc.com.vn/vga-asus-dual-rtx-5060-ti-8gb-gddr7-oc-dual-rtx5060ti-o8g.html
-An Phát Computer (Hà Nội),VGA - Card màn hình,VGA ASUS Dual RTX 5060 8GB GDDR7 OC (DUAL-RTX5060-O8G),14.999.000,+25%,+0%,,,https://www.anphatpc.com.vn/vga-asus-dual-rtx-5060-8gb-gddr7-oc-dual-rtx5060-o8g.html
+An Phát Computer (Hà Nội),VGA - Card màn hình,VGA ASUS Dual RTX 5060 8GB GDDR7 OC (DUAL-RTX5060-O8G),14.999.000,+25%,+25%,,,https://www.anphatpc.com.vn/vga-asus-dual-rtx-5060-8gb-gddr7-oc-dual-rtx5060-o8g.html
 An Phát Computer (Hà Nội),VGA - Card màn hình,VGA ASUS DUAL RTX5060 O8G EVO (DUAL-RTX5060-O8G-EVO),20.000.000,+0%,+0%,,,https://www.anphatpc.com.vn/vga-asus-dual-rtx5060-o8g-evo.html
 An Phát Computer (Hà Nội),VGA - Card màn hình,VGA ASUS Dual RTX 5060 8GB GDDR7 OC - A (DUAL-RTX5060-O8G-A),19.890.000,+0%,+0%,,,https://www.anphatpc.com.vn/vga-asus-dual-rtx-5060-8gb-gddr7-oc.html
 An Phát Computer (Hà Nội),VGA - Card màn hình,VGA Asus ROG Astral GeForce RTX 5090 Edition 20,269.699.000,+0%,+0%,,,https://www.anphatpc.com.vn/vga-asus-rog-astral-geforce-rtx-5090-edition-20.html
@@ -338,11 +338,11 @@ An Phát Computer (Hà Nội),Mainboard,Mainboard Asus PRIME B760M-A DDR4,3.999.
 An Phát Computer (Hà Nội),Mainboard,Mainboard Asus B760M-AYW WIFI DDR4,3.499.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-asus-b760m-ayw-wifi-ddr4.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard Asus PRIME B760M-F DDR4,2.799.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-asus-prime-b760m-f-ddr4.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard Asus PRIME B760M-A WIFI DDR4 (Bluetooth),5.999.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-asus-prime-b760m-a-wifi-ddr4.html
-An Phát Computer (Hà Nội),Mainboard,Mainboard MSI PRO H610M-S WIFI DDR4 II,2.196.000,,,,,https://www.anphatpc.com.vn/mainboard-msi-pro-h610m-s-wifi-ddr4-ii.html
+An Phát Computer (Hà Nội),Mainboard,Mainboard MSI PRO H610M-S WIFI DDR4 II,2.196.000,+0%,,,,https://www.anphatpc.com.vn/mainboard-msi-pro-h610m-s-wifi-ddr4-ii.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard Colorful H510M-K M.2 V21 (Intel H510 | LGA 1200 | DDR4 | Micro-ATX),1.769.000,+0%,,,,https://www.anphatpc.com.vn/mainboard-colorful-h510m-k-m-2-v21.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard MSI PRO X870E-S EVO WIFI (AMD X870E | AM5 | DDR5 | ATX | Wi-Fi 7),12.899.000,+0%,,,,https://www.anphatpc.com.vn/mainboard-msi-pro-x870e-s-evo-wifi.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard COLORFUL BATTLE-AX B860M-PLUS WIFI V20 DDR5,3.990.000,+0%,,,,https://www.anphatpc.com.vn/mainboard-colorful-battle-ax-b860m-plus-wifi-v20.html
-An Phát Computer (Hà Nội),Mainboard,Mainboard ASUS PRIME X870-P-CSM DDR5,6.099.000,+0%,,,,https://www.anphatpc.com.vn/mainboard-asus-prime-x870-p-csm.html
+An Phát Computer (Hà Nội),Mainboard,Mainboard ASUS PRIME X870-P-CSM DDR5,6.099.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-asus-prime-x870-p-csm.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard Asus PRIME Z790-P WIFI-CSM DDR5,6.999.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-asus-prime-z790-p-wifi-csm-ddr5.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard Gigabyte B760M AORUS ELITE WIFI6E DDR4 GEN5,3.789.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-gigabyte-b760m-aorus-elite-wifi6e-ddr4-gen5.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard Asus TUF Gaming B650M-E DDR5,3.590.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-asus-tuf-gaming-b650m-e-ddr5.html
@@ -357,20 +357,6 @@ An Phát Computer (Hà Nội),Mainboard,Mainboard MSI Pro Z790-P Wifi DDR4,5.999
 An Phát Computer (Hà Nội),Mainboard,Mainboard MSI PRO H810M-E DDR5,4.999.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-msi-pro-h810m-e-ddr5.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard Gigabyte B760M GAMING PLUS WIFI DDR4 (Bluetooth),3.599.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-gigabyte-b760m-gaming-plus-wifi-ddr4.html
 An Phát Computer (Hà Nội),Mainboard,Mainboard Gigabyte Z790 D DDR4​,5.599.000,+0%,+0%,,,https://www.anphatpc.com.vn/mainboard-gigabyte-z790-d-ddr4.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop Asus Vivobook S16 S3607VA-RP120W (Intel Core 7 240H | 16GB | 512GB | Intel UHD | 16 inch WUXGA | Win 11 | Bạc),25.999.000,+0%,,,,https://www.anphatpc.com.vn/laptop-asus-vivobook-s16-s3607va-rp120w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop ASUS TUF Gaming F16 FX608JHI-TU210W (Intel Core i5-14450HX | RTX 5050 8GB | 16 inch FHD + 144Hz | 16GB | 512GB | Win 11 | Xám),37.990.000,-3.8%,-20.8%,,,https://www.anphatpc.com.vn/laptop-asus-tuf-gaming-f16-fx608jhi-tu210w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop Asus Vivobook S16 S3607AA-SH042W (Intel Core Ultra 5 325 | 16GB | 512GB | Intel Graphics | 16 inch WUXGA OLED | Win 11 | Xám),26.890.000,-3.9%,,,,https://www.anphatpc.com.vn/laptop-asus-vivobook-s16-s3607aa-sh042w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop ASUS Vivobook S14 S3407VA-LY256W (Intel Core 7 240H | 16GB | 512GB | Intel Graphics | 14 inch WUXGA | Win 11 | Bạc),24.490.000,,,,,https://www.anphatpc.com.vn/laptop-asus-vivobook-s14-s3407va-ly256w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop Gaming AI Asus ROG Zephyrus G14 GU405AW-SY029W (Core Ultra 9 386H | RTX 5080 16GB GDDR7 | 14-inch 3K | 32GB | 1TB | Windows 11 | Xám),104.999.000,,,,,https://www.anphatpc.com.vn/laptop-asus-rog-zephyrus-g14-gu405aw-sy029w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop Asus Vivobook Go 15 E1504FA-BQ4821W (AMD Ryzen 5 40 | 8GB | 512GB | AMD Radeon | 15.6 inch FHD | Win 11 | Bạc),17.290.000,,-24.8%,,,https://www.anphatpc.com.vn/laptop-asus-vivobook-go-15-e1504fa-bq4821w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop ASUS Vivobook S14 S3407AA-SF945W (Intel Core Ultra 5 325 | 16GB | 512GB | Intel Arc | 14 WUXGA OLED | Win 11 | Xám),24.390.000,,-9.6%,,,https://www.anphatpc.com.vn/laptop-asus-vivobook-s14-s3407aa-sf945w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop ASUS TUF Gaming A16 FA608UHI-TU121W (AMD Ryzen 7 260 | 16GB | 512GB | RTX 5050 | 16 inch FHD + 144Hz | Win 11 | Xám),44.490.000,-0.2%,-9.2%,,,https://www.anphatpc.com.vn/laptop-asus-tuf-gaming-a16-fa608uhi-tu121w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop ASUS Zenbook S 16 UM5606GA-SS441W (AMD Ryzen AI 9 465 | 16GB | 512GB | AMD Radeon | 16 inch 3K OLED | Win 11 | Trắng),43.990.000,+0%,-3.3%,,,https://www.anphatpc.com.vn/laptop-asus-zenbook-s-16-um5606ga-ss441w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Laptop ASUS Zenbook 14 UM3406GA-QD075W (AMD Ryzen AI 7 445 | AMD Radeon | 14 inch WUXGA OLED | 16GB | 512GB | Win 11 | Đen),32.990.000,+0%,-17.5%,,,https://www.anphatpc.com.vn/laptop-asus-zenbook-14-um3406ga-qd075w.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Nguồn máy tính MSI MAG A750BN PCIE5 III (750W/ 80 Plus Bronze/ ATX/ Đen),1.359.000,,-8.8%,,,https://www.anphatpc.com.vn/nguon-may-tinh-msi-mag-a750bn-pcie-5.0-750w-80-plus-bronze-atx-3.0.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Nguồn Máy Tính ASUS TUF Gaming 850W Gold EVO ATX 3.1 Black,2.439.000,,-15.3%,,,https://www.anphatpc.com.vn/nguon-may-tinh-asus-tuf-gaming-850w-gold-evo-atx-3.1-black.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Nguồn máy tính Asus TUF Gaming 750B-EVO (750W/ 80 Plus Bronze/ Full-Modular),1.469.000,,,,,https://www.anphatpc.com.vn/nguon-may-tinh-asus-tuf-gaming-750b-evo-750w/-80-plus-bronze/-full-modular.html
-An Phát Computer (Hà Nội),PSU - Nguồn máy tính,Nguồn Máy Tính Antec G850 - 850w 80 Plus Gold,1.579.000,,,,,https://www.anphatpc.com.vn/nguon-may-tinh-antec-g850-850w-80-plus-gold.html
 An Phát Computer (Hà Nội),Màn hình,Màn hình Gaming ASUS ROG Strix OLED XG27AQDMG (27 inch - QHD - OLED - 240Hz - G-SYNC - DisplayHDR 400),25.999.000,+0%,+0%,,,https://www.anphatpc.com.vn/man-hinh-gaming-asus-rog-strix-oled-xg27aqdmg.html
 An Phát Computer (Hà Nội),Màn hình,Màn Hình Đồ Họa ASUS ProArt PA248QFV (24.1 inch - IPS - WUXGA - 100Hz - 5ms - Speaker),6.999.000,+0%,+0%,,,https://www.anphatpc.com.vn/man-hinh-do-hoa-asus-proart-pa248qfv.html
 An Phát Computer (Hà Nội),Màn hình,Màn Hình ASUS VP227HF (21.45 inch - VA - FHD - 100Hz - 1ms),2.999.000,+0%,+0%,,,https://www.anphatpc.com.vn/man-hinh-asus-vp227hf.html
@@ -433,7 +419,7 @@ ThinkPro,SSD / Ổ cứng,Ổ SSD Samsung 990 Pro MZ-V9P1T0BW 1Tb,8.569.000,+0%,
 ThinkPro,SSD / Ổ cứng,Ổ SSD Kingston NV3 500Gb,3.190.000,+0%,+0%,,,https://thinkpro.vn/o-cung/o-ssd-kingston-nv3-500gb
 ThinkPro,SSD / Ổ cứng,Ổ SSD Samsung 980 MZ-V8V500BW 500Gb,5.890.000,+0%,+0%,,,https://thinkpro.vn/o-cung/o-ssd-samsung-980-mz-v8v500bw-500gb
 ThinkPro,SSD / Ổ cứng,Ổ SSD Sandisk Blue SN5100 WDS500G5B0E 500GB,3.590.000,+0%,+0%,,,https://thinkpro.vn/o-cung/o-ssd-sandisk-blue-sn5100-wds500g5b0e-500gb
-ThinkPro,Laptop,Apple Macbook Pro 16 (Apple M1),27.990.000,+0%,+3.7%,,,https://thinkpro.vn/laptop/apple-macbook-pro-16-apple-m1
+ThinkPro,Laptop,Apple Macbook Pro 16 (Apple M1),27.990.000,+0%,+0%,,,https://thinkpro.vn/laptop/apple-macbook-pro-16-apple-m1
 ThinkPro,Laptop,Apple Macbook Pro 14 (Apple M1),27.990.000,+0%,+0%,,,https://thinkpro.vn/laptop/apple-macbook-pro-14-apple-m1
 ThinkPro,Laptop,"Apple Macbook Pro 13 (M1, Late - Apple Silicon)",15.990.000,+0%,,,,https://thinkpro.vn/laptop/apple-macbook-pro-13-m1-late-2020-apple-silicon
 ThinkPro,Laptop,ASUS ExpertBook P3 PM3606CHA-MB0082W,24.190.000,-5.8%,,,,https://thinkpro.vn/laptop/asus-expertbook-p3-pm3606cha-mb0082w
@@ -493,7 +479,7 @@ Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD Sandisk WD Blue SN5100 2TB M.2 PCIe
 Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD GIGABYTE AI TOP 100E 320GB Gen4 M.2 NVMe (TRAY),3.000.000,+0%,+0%,,,https://hoanghapc.vn/o-cung-ssd-gigabyte-ai-top-100e-320gb
 Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD GIGABYTE Gen4 7300 2TB M2 NVMe (TRAY),8.000.000,+0%,+0%,,,https://hoanghapc.vn/o-cung-ssd-gigabyte-gen4-7300-2tb
 Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD TEAMGROUP G70 PRO 2TB M.2 PCIe Gen 4x4 (Đọc 7400MB/s - Ghi 6800MB/s),14.000.000,+0%,+0%,,,https://hoanghapc.vn/o-cung-ssd-teamgroup-g70-pro-2tb
-Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD Sandisk Optimus 5100 500GB PCle 4.0 M.2 NVME (Đọc 6600MB/s - Ghi 5600MB/s),3.500.000,,,,,https://hoanghapc.vn/o-cung-ssd-sandisk-optimus-5100-500gb
+Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD Sandisk Optimus 5100 500GB PCle 4.0 M.2 NVME (Đọc 6600MB/s - Ghi 5600MB/s),3.500.000,+0%,,,,https://hoanghapc.vn/o-cung-ssd-sandisk-optimus-5100-500gb
 Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD MSI Spatium M480 Pro 1TB M.2 PCIe Gen4 x4 (Đọc 7400MB/s - Ghi 6000MB/s),5.000.000,+0%,+0%,,,https://hoanghapc.vn/o-cung-ssd-msi-spatium-m480-pro-1tb
 Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD Sandisk WD Blue SN5100 4TB M.2 PCIe Gen4 x4 (Đọc 6900MB/s - Ghi 6700MB/s),16.950.000,,,,,https://hoanghapc.vn/o-cung-ssd-wd-blue-sn5100-4tb
 Hoàng Hà PC (Hà Nội),SSD,Ổ cứng SSD Kioxia Exceria Plus G4 1TB M.2 PCIe Gen5 x4 (Đọc 10000MB/s - Ghi 7900MB/s),5.500.000,+0%,+0%,,,https://hoanghapc.vn/o-cung-ssd-gen-5-kioxia-exceria-plus-g4-1tb
@@ -540,7 +526,7 @@ Hoàng Hà PC (Hà Nội),HDD,"Ổ cứng HDD Seagate Ironwolf 10TB (3.5 inch, S
 Hoàng Hà PC (Hà Nội),VGA - Card màn hình,"VGA COLORFUL GEFORCE RTX 5070 Ti BATTLE AX 16GB-V (GDDR7, 256-bit, HDMI +DP, 1x16-pin)",43.500.000,+0%,+0%,,,https://hoanghapc.vn/vga-colorful-geforce-rtx-5070-ti-battle-ax-16gb-v
 Hoàng Hà PC (Hà Nội),VGA - Card màn hình,"VGA GIGABYTE AORUS GEFORCE RTX 5090 INFINITY 32G (GDDR7, 512-bit, HDMI +DP, 1x16-pin)",219.900.000,-0%,-0%,,,https://hoanghapc.vn/vga-gigabyte-aorus-geforce-rtx-5090-infinity-32g
 Hoàng Hà PC (Hà Nội),VGA - Card màn hình,"VGA GIGABYTE AORUS GEFORCE RTX 5090 MASTER 32G (GDDR7, 512-bit, HDMI +DP, 1x16-pin)",219.900.000,+4.7%,+4.7%,,,https://hoanghapc.vn/vga-gigabyte-aorus-geforce-rtx-5090-master-32g
-Hoàng Hà PC (Hà Nội),VGA - Card màn hình,"VGA GIGABYTE RADEON RX 6500 XT EAGLE 4G (GDDR6, 64-bit, HDMI +DP, 1x6-pin)",3.990.000,-23.3%,-23.3%,,,https://hoanghapc.vn/vga-gigabyte-radeon-rx-6500-xt-eagle-4g
+Hoàng Hà PC (Hà Nội),VGA - Card màn hình,"VGA GIGABYTE RADEON RX 6500 XT EAGLE 4G (GDDR6, 64-bit, HDMI +DP, 1x6-pin)",3.990.000,+0%,-23.3%,,,https://hoanghapc.vn/vga-gigabyte-radeon-rx-6500-xt-eagle-4g
 Hoàng Hà PC (Hà Nội),VGA - Card màn hình,"VGA MSI RTX 3060 VENTUS 2X OC (12GB GDDR6, 192-bit, HDMI +DP, 1x8-pin)",9.990.000,+0%,+0%,,,https://hoanghapc.vn/msi-rtx-3060-12gb-ventus-2x-oc
 Hoàng Hà PC (Hà Nội),VGA - Card màn hình,"VGA LEADTEK NVIDIA RTX PRO 6000 Blackwell Workstation Edition 96GB (GDDR7, 512-bit, 4x DisplayPort)",550.000.000,+0%,-0.9%,,,https://hoanghapc.vn/vga-leadtek-nvidia-rtx-pro-6000-blackwell
 Hoàng Hà PC (Hà Nội),VGA - Card màn hình,"VGA MSI GEFORCE RTX 5090 32G SUPRIM SOC (GDDR7, 512-bit, HDMI +DP, 1x16-pin)",219.900.000,+4.7%,+4.7%,,,https://hoanghapc.vn/vga-msi-rtx-5090-32g-suprim-soc
