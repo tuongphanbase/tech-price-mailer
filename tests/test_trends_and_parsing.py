@@ -97,6 +97,39 @@ class ParseListing(unittest.TestCase):
                          [("Laptop Dell Inspiron 15 3530 i5-1334U 16GB 512GB", "83.990.000")])
         self.assertEqual(items[0]["product_url"], "https://www.anphatpc.com.vn/laptop-dell-inspiron-3530.html")
 
+    def test_hacom_card_layout_2026_12(self):
+        # HACOM's card as of December 2026: image alt and an <h3> both carry
+        # the name, the price digits and the "đ" are separate elements, then
+        # the crossed-out price and the discount badge.
+        def card(slug, name, price, old, pct, sku):
+            return (
+                f"<div><a href='/{slug}'><img alt='{name}' src='/{slug}.jpg'></a>"
+                f"<a href='/{slug}'><h3>{name}</h3></a>"
+                f"<a href='/{slug}'><div><span>{price}</span><span>đ</span>"
+                f"<button>Mã: {sku}</button></div><div><span>{old}đ</span><span>-{pct}%</span></div></a>"
+                "<span>Sẵn hàng</span></div>"
+            )
+        html = _page(
+            card("ram-kingston-8gb", "Ram Laptop Kingston (KVR32S22S6/8) 8GB (1x8GB) DDR4 3200MHz",
+                 "2.089.000", "2.999.000", 30, "RAKT0273"),
+            card("ram-lexar-16gb", "RAM Laptop LEXAR (LD5S16G56C46ST-BGS) 16GB (1x16GB) DDR5 5600MHz",
+                 "6.890.000", "7.990.000", 14, "RALX0017"),
+        )
+        items = m.parse_listing(html, base_url="https://hacom.vn/ram-laptop")
+        self.assertEqual(
+            [(i["name"], i["price"], i["old_price"]) for i in items],
+            [("Ram Laptop Kingston (KVR32S22S6/8) 8GB (1x8GB) DDR4 3200MHz", "2.089.000", "2.999.000"),
+             ("RAM Laptop LEXAR (LD5S16G56C46ST-BGS) 16GB (1x16GB) DDR5 5600MHz", "6.890.000", "7.990.000")],
+        )
+        self.assertEqual(items[0]["product_url"], "https://hacom.vn/ram-kingston-8gb")
+
+    def test_hacom_check_page_is_recognised(self):
+        text = ("Chờ một chút... Kiểm tra bảo mật Đang kiểm tra kết nối của bạn "
+                "Để bảo vệ tài khoản và đơn hàng của bạn, HACOM cần xác nhận bạn là người dùng thật.")
+        pattern = m.CHALLENGE_TEXT_JS_RE.strip("/").rsplit("/", 1)[0]
+        self.assertRegex(text.lower(), pattern)
+        self.assertNotRegex("ram laptop tìm thấy 42 kết quả", pattern)
+
     def test_spec_label_names_rejected(self):
         for name in (
             "Ổ cứng: 512GB PCIe® 4.0 NVMe™ M.2 SSD",

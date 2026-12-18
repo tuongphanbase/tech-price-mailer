@@ -429,6 +429,10 @@ PRICE_RE = re.compile(
 # product's name, paired with that next product's real price.
 BARE_NUMBER_RE = re.compile(r"^\d{1,3}(?:\.\d{3}){1,3}$")
 
+# A text node that is only the currency mark, rendered as its own element
+# next to the digits (HACOM, ThinkPro): "đ" or "₫".
+CURRENCY_ONLY_RE = re.compile(r"^[\u20abđĐ]$")
+
 # Lines that are clearly chrome/navigation/filters, not product names -
 # skip these even if a price happens to follow within lookahead range.
 # Collected across MemoryZone/HACOM/Phong Vu category pages.
@@ -783,6 +787,26 @@ def fetch_page(url):
         return resp.text
 
 
+# Text of the automatic "checking your browser" interstitials seen on
+# these sites (Cloudflare's English one, Phong Vu's "Xác minh bảo mật",
+# HACOM's "Chờ một chút... Kiểm tra bảo mật / Đang kiểm tra kết nối").
+# Kept as a JS regex literal because it is evaluated inside the page.
+CHALLENGE_TEXT_JS_RE = (
+    "/xác minh bảo mật|kiểm tra bảo mật|đang kiểm tra kết nối|"
+    "checking your browser|just a moment|ray id/i"
+)
+CHALLENGE_WAIT_MS = int(os.environ.get("CHALLENGE_WAIT_MS") or "30000")
+
+
+async def _page_shows_challenge(page):
+    try:
+        return await page.evaluate(
+            f"() => {CHALLENGE_TEXT_JS_RE}.test(document.body ? document.body.innerText : '')"
+        )
+    except Exception:
+        return False
+
+
 async def fetch_rendered_page(url, browser=None, timeout_ms=BROWSER_TIMEOUT_MS):
     """
     Load `url` in a real (headless) Chromium tab via Playwright and return
@@ -841,47 +865,54 @@ async def fetch_rendered_page(url, browser=None, timeout_ms=BROWSER_TIMEOUT_MS):
             except PlaywrightTimeoutError:
                 pass
 
-            # Some sites (Phong Vu) sit behind a Cloudflare JS challenge:
-            # an interstitial "verifying you're not a bot" page that
-            # auto-resolves after a few seconds and then redirects to the
-            # real page. A real headless browser generally passes this
-            # automatic check fine - the wait above just often lands
-            # *during* that interstitial, before its redirect has fired.
-            # Detect that case and wait specifically for it to clear,
-            # rather than reading the interstitial itself.
-            try:
-                is_still_challenge = await page.evaluate(
-                    "() => /xác minh bảo mật|checking your browser|just a moment|ray id/i"
-                    ".test(document.body.innerText)"
-                )
-            except Exception:
-                is_still_challenge = False
-            if is_still_challenge:
-                for _ in range(3):
+            # Some sites sit behind an automatic "checking your browser"
+            # interstitial that resolves by itself after a few seconds and
+            # then redirects to (or reloads) the real page: Phong Vu's
+            # Cloudflare check, and since about 2026-12-12 HACOM's own
+            # "Chờ một chút... Kiểm tra bảo mật ... Đang chờ hacom.vn phản
+            # hồi" page. The waits above often land *during* that page, and
+            # HACOM's wording ("Kiểm tra bảo mật", not "Xác minh bảo mật")
+            # wasn't recognised before, so every HACOM category was parsed
+            # from the interstitial itself and came back with 0 items.
+            # Wait for the interstitial text to go away on its own (this
+            # never clicks anything on the check), and reload once if it
+            # is still there, since HACOM's page says it may need that.
+            if await _page_shows_challenge(page):
+                for attempt in range(2):
                     try:
-                        await page.wait_for_load_state("networkidle", timeout=8000)
+                        await page.wait_for_function(
+                            f"() => !{CHALLENGE_TEXT_JS_RE}.test(document.body.innerText)",
+                            timeout=CHALLENGE_WAIT_MS,
+                        )
                     except PlaywrightTimeoutError:
                         pass
-                    try:
-                        still_there = await page.evaluate(
-                            "() => /xác minh bảo mật|checking your browser|just a moment|ray id/i"
-                            ".test(document.body.innerText)"
-                        )
                     except Exception:
-                        still_there = False
-                    if not still_there:
+                        # The redirect itself can destroy the execution
+                        # context mid-wait - just re-check below.
+                        await page.wait_for_timeout(2000)
+                    if not await _page_shows_challenge(page):
                         break
+                    if attempt == 0:
+                        try:
+                            await page.reload(wait_until="domcontentloaded", timeout=timeout_ms)
+                        except Exception:
+                            pass
+                try:
+                    await page.wait_for_load_state("domcontentloaded", timeout=10000)
+                except Exception:
+                    pass
 
             # Extra belt-and-suspenders wait: give the page a few more
-            # seconds if a currency marker hasn't shown up multiple times
-            # yet (i.e. the product grid specifically, not just page
-            # chrome). Checks both currency marks used across these sites -
-            # the "₫" symbol (MemoryZone/HACOM) and the plain "đ" letter
-            # (Phong Vu) - missing either one here was a real past bug.
+            # seconds until several *price-shaped* numbers ("2.089.000 ₫"
+            # or a bare "2.089.000" next to a separate "đ" element) are on
+            # the page, i.e. the product grid specifically, not just page
+            # chrome. This used to count bare "₫/đ" characters, which a
+            # Vietnamese-language interstitial ("Đang", "đó") satisfies on
+            # its own, so it returned instantly on HACOM's check page.
             try:
                 await page.wait_for_function(
-                    "(document.body.innerText.match(/[\u20abđĐ]/g) || []).length > 5",
-                    timeout=10000,
+                    "(document.body.innerText.match(/\\d{1,3}(?:\\.\\d{3}){2,}/g) || []).length > 3",
+                    timeout=15000,
                 )
             except PlaywrightTimeoutError:
                 pass
@@ -1127,14 +1158,23 @@ def parse_listing(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""):
         j, prices = match
         price = prices[0]
         old_price = prices[1] if len(prices) > 1 and prices[1] != prices[0] else None
-        if old_price is None and j + 1 < len(lines):
+        if old_price is None:
             # The crossed-out original price is sometimes its own text node
-            # with no currency mark at all (e.g. "26.999.000" on its own
-            # line right after "29.999.000 ₫") rather than appearing
-            # alongside the sale price on the same line.
-            bare = BARE_NUMBER_RE.match(lines[j + 1])
-            if bare and lines[j + 1] != price:
-                old_price = lines[j + 1]
+            # (e.g. "26.999.000" on its own line right after "29.999.000 ₫"),
+            # and on HACOM it comes after a lone "đ" element and a SKU chip
+            # ("2.089.000", "đ", "Mã: RAKT0273", "2.999.000đ"). Skip over
+            # those, but stop at the first other line so the next product's
+            # price is never taken as this one's old price.
+            for k in range(j + 1, min(j + 4, len(lines))):
+                line_k = lines[k]
+                if CURRENCY_ONLY_RE.match(line_k) or JUNK_NAME_RE.match(line_k):
+                    continue
+                found = PRICE_RE.findall(line_k) or (
+                    [line_k] if BARE_NUMBER_RE.match(line_k) else []
+                )
+                if found and found[0] != price:
+                    old_price = found[0]
+                break
         seen.add(name)
         items.append(
             {
@@ -1171,7 +1211,7 @@ def diagnose_empty_render(html):
         for term in (
             "captcha", "cloudflare", "just a moment", "checking your browser",
             "are you human", "access denied", "403 forbidden", "verify you are",
-            "bạn không phải", "xác minh", "vui lòng chờ",
+            "bạn không phải", "xác minh", "vui lòng chờ", "kiểm tra bảo mật",
         )
         if term in body_text.lower()
     ]
