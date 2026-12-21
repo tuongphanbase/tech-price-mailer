@@ -236,3 +236,45 @@ class StructuredListing(unittest.TestCase):
 
     def test_page_without_structured_data(self):
         self.assertEqual(m.parse_structured_listing("<html><body><p>1.000.000đ</p></body></html>"), [])
+
+
+GEARVN_CARDS = """
+<div data-testid="catalog-product-grid">
+ <a href="/products/wd-hdd-4tb-blue-5400rpm"><div><img alt="Ổ Cứng HDD WD 4TB Blue" src="https://product.hstatic.net/wd4tb.png"></div>
+  <div data-slot="product-card-content"><div><div><p>Ổ Cứng HDD WD 4TB Blue</p></div>
+   <div data-slot="product-specs"><span><span>256 MB</span></span><span><span>4 TB</span></span>
+    <span><span>Sata 3 (3.5inch)</span></span><span><span>SATA III</span></span><span><span>3.5 inch</span></span></div></div>
+   <div><div><span>5.890.000đ</span><span>-3%</span></div><span>5.690.000đ</span>
+    <span aria-hidden="true" data-slot="product-promotion"></span></div></div>
+  <div><button type="button">Thêm vào so sánh</button></div></a>
+ <a href="/products/wd-hdd-2tb-black"><div><img alt="Ổ Cứng HDD WD 2TB Black" src="https://product.hstatic.net/wd2tb.png"></div>
+  <div data-slot="product-card-content"><div><div><p>Ổ Cứng HDD WD 2TB Black</p></div>
+   <div data-slot="product-specs"><span><span>2 TB</span></span></div></div>
+   <div><span>Liên hệ tư vấn</span></div></div></a>
+ <a href="/products/nguon-fsp-650w"><div><img alt="Nguồn FSP 650W" src="https://product.hstatic.net/fsp.png"></div>
+  <div data-slot="product-card-content"><div><div><p>Nguồn máy tính FSP VIC WD 650W - 80 Plus</p></div></div>
+   <div><div><span>1.090.000đ</span></div><span>990.000đ</span>
+    <span data-slot="product-promotion">Quà tặng 150.000đ</span></div></div></a>
+</div>"""
+
+
+class ProductCards(unittest.TestCase):
+    def test_gearvn_cards(self):
+        items = m.parse_product_cards(GEARVN_CARDS, base_url="https://gearvn.com/collections/hdd-o-cung-pc")
+        self.assertEqual([i["name"] for i in items], ["Ổ Cứng HDD WD 4TB Blue", "Nguồn máy tính FSP VIC WD 650W - 80 Plus"])
+        self.assertEqual((items[0]["price"], items[0]["old_price"]), ("5.690.000", "5.890.000"))
+        self.assertEqual((items[1]["price"], items[1]["old_price"]), ("990.000", "1.090.000"))
+        self.assertEqual(items[0]["product_url"], "https://gearvn.com/products/wd-hdd-4tb-blue-5400rpm")
+        self.assertEqual(items[0]["image_url"], "https://product.hstatic.net/wd4tb.png")
+
+    def test_text_parse_loses_these_cards(self):
+        # Why the card reader exists: the spec chips stop the text parse.
+        self.assertLess(len(m.parse_listing(GEARVN_CARDS, base_url="https://gearvn.com/x")), 2)
+
+    def test_page_without_cards(self):
+        self.assertEqual(m.parse_product_cards("<html><body><a href='/p'>RAM 8GB</a> 1.000.000đ</body></html>"), [])
+
+    def test_amd_a_series_chipsets(self):
+        self.assertEqual(m.extract_mainboard_specs("Bo Mạch Chủ Gigabyte A520M-K V2")["Chipset"], "A520M")
+        self.assertEqual(m.extract_mainboard_specs("Bo mạch chủ MSI PRO A620AM-B EVO (DDR5)")["Chipset"], "A620AM")
+        self.assertEqual(m.extract_mainboard_specs("Bo mạch chủ ASUS PRIME B760M-K (DDR5)")["Chipset"], "B760M")

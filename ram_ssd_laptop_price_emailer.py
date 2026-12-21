@@ -574,7 +574,9 @@ def extract_vga_specs(name):
 
 
 MAINBOARD_SOCKET_RE = re.compile(r"(LGA\s?\d{3,4}|AM[45]\+?|sTRX\d+|TRX\d+)", re.IGNORECASE)
-MAINBOARD_CHIPSET_RE = re.compile(r"\b([BHXZ]\d{3}[A-Z]?)\b")
+# A covers AMD's entry chipsets (A520, A620AM), which were missing, so
+# boards like "Gigabyte A520M-K V2" had no specs and were dropped.
+MAINBOARD_CHIPSET_RE = re.compile(r"\b([ABHXZ]\d{3}[A-Z]{0,2})\b")
 MAINBOARD_FORM_RE = re.compile(r"(E-?ATX|Micro-?ATX|mATX|Mini-?ITX|ITX|ATX)", re.IGNORECASE)
 
 
@@ -1211,6 +1213,67 @@ def _iter_jsonld_products(data):
         yield from _iter_jsonld_products(data["item"])
 
 
+def parse_product_cards(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""):
+    """Reads product cards marked with data-slot="product-card-content"
+    (GEARVN's catalog since its 2026 redesign): one <a href> per product,
+    holding the image, a <p> title, a row of spec chips
+    (data-slot="product-specs") and the price block.
+
+    parse_listing() loses most of these cards: spec chips such as
+    "Sata 3 (3.5inch)" sit between the title and the price, so the title
+    is given up before a price is reached (HDD and PSU came back with 1
+    item of 11 and 20). The price block also lists the crossed-out price
+    first ("5.890.000đ -3% 5.690.000đ"), so the one card that did parse
+    reported the old price. Here the price paid is the lowest amount in
+    the price block and the old price the highest.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    items, seen = [], set()
+    for content in soup.select('[data-slot="product-card-content"]'):
+        link = content.find_parent("a", href=True) or content.find("a", href=True)
+        card = link or content
+        name = ""
+        for el in content.find_all(["p", "h3", "h2", "h4"]):
+            if el.find_parent(attrs={"data-slot": "product-specs"}):
+                continue
+            text = norm(el.get_text(" "))
+            if len(text) >= 5 and not PRICE_RE.search(text):
+                name = text
+                break
+        if not name:
+            img = card.find("img", alt=True)
+            name = norm(img["alt"]) if img else ""
+        price_texts = []
+        for node in content.find_all(string=PRICE_RE):
+            if node.find_parent(attrs={"data-slot": re.compile("product-(specs|promotion)")}):
+                continue
+            price_texts.extend(PRICE_RE.findall(str(node)))
+        amounts = [(_price_to_int(p), p) for p in price_texts]
+        amounts = [(n, p) for n, p in amounts if n]
+        if not name or not amounts:
+            continue
+        top = max(n for n, _ in amounts)
+        amounts = [(n, p) for n, p in amounts if n >= 0.4 * top]  # gifts, instalments
+        low = min(amounts)
+        high = max(amounts)
+        url = urljoin(base_url, link["href"]) if link else None
+        key = url or name
+        if key in seen:
+            continue
+        seen.add(key)
+        img = card.find("img")
+        items.append({
+            "name": name,
+            "price": low[1],
+            "old_price": high[1] if high[0] > low[0] else None,
+            "image_url": _best_img_src(img, base_url) if img else None,
+            "product_url": url,
+        })
+        if len(items) >= max_items:
+            break
+    return items
+
+
 def parse_structured_listing(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""):
     """Reads products from the structured data a page may carry for search
     engines (JSON-LD <script type="application/ld+json"> and schema.org
@@ -1333,6 +1396,14 @@ async def fetch_category(key, url, max_items=MAX_ITEMS_PER_CATEGORY, needs_brows
     # truncate to what was actually asked for.
     raw_cap = max_items * 4 if extractor else max_items
     items = parse_listing(html, max_items=raw_cap, base_url=url)
+    cards = parse_product_cards(html, max_items=raw_cap, base_url=url)
+    if cards and len(cards) >= len(items):
+        # Same or more products, with the price paid rather than the
+        # crossed-out one (see parse_product_cards).
+        if len(cards) > len(items):
+            print(f"  Using the page's product cards ({len(cards)} items) "
+                  f"instead of the text parse ({len(items)} items).")
+        items = cards
     structured = parse_structured_listing(html, max_items=raw_cap, base_url=url)
     if len(structured) > len(items):
         print(f"  Using the page's structured product data ({len(structured)} items) "
