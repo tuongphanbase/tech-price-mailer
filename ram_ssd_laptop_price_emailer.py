@@ -1190,6 +1190,112 @@ def parse_listing(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""):
     return items
 
 
+def _format_vnd(value):
+    """1650000 / "1650000.0" / "1.650.000" -> "1.650.000", or None."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if BARE_NUMBER_RE.match(text):
+        return text
+    try:
+        number = int(round(float(text.replace(",", ""))))
+    except ValueError:
+        return None
+    if number < 10000:  # not a VND product price
+        return None
+    return f"{number:,}".replace(",", ".")
+
+
+def _iter_jsonld_products(data):
+    """Yields schema.org Product dicts from a JSON-LD value, looking inside
+    lists, @graph and ItemList.itemListElement[].item."""
+    if isinstance(data, list):
+        for entry in data:
+            yield from _iter_jsonld_products(entry)
+        return
+    if not isinstance(data, dict):
+        return
+    types = data.get("@type")
+    types = types if isinstance(types, list) else [types]
+    if "Product" in types:
+        yield data
+    for key in ("@graph", "itemListElement"):
+        if key in data:
+            yield from _iter_jsonld_products(data[key])
+    if "item" in data:
+        yield from _iter_jsonld_products(data["item"])
+
+
+def parse_structured_listing(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""):
+    """Reads products from the structured data a page may carry for search
+    engines (JSON-LD <script type="application/ld+json"> and schema.org
+    microdata), as [{name, price, old_price, image_url, product_url}].
+
+    Used alongside parse_listing() (see fetch_category): where a store
+    publishes this data, it names every product and price exactly, which
+    the text heuristic can miss when a card puts spec chips, badges or an
+    out-of-stock note between the name and the price. Returns [] for a
+    page without such data, so it never makes a category worse.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    items, seen = [], set()
+
+    def add(name, price, url, image=None, old_price=None):
+        name = norm(name or "")
+        price = _format_vnd(price)
+        if not name or not price or not (5 <= len(name) <= 200):
+            return
+        url = urljoin(base_url, url) if url else None
+        key = url or name
+        if key in seen:
+            return
+        seen.add(key)
+        if isinstance(image, list):
+            image = image[0] if image else None
+        if isinstance(image, dict):
+            image = image.get("url")
+        old = _format_vnd(old_price)
+        items.append({
+            "name": name,
+            "price": price,
+            "old_price": old if old and old != price else None,
+            "image_url": urljoin(base_url, image) if isinstance(image, str) and image else None,
+            "product_url": url,
+        })
+
+    for script in soup.find_all("script", type=re.compile(r"ld\+json", re.I)):
+        try:
+            data = json.loads(script.string or script.get_text() or "")
+        except (ValueError, TypeError):
+            continue
+        for product in _iter_jsonld_products(data):
+            offers = product.get("offers") or {}
+            if isinstance(offers, list):
+                offers = offers[0] if offers else {}
+            price = offers.get("price") or offers.get("lowPrice")
+            add(product.get("name"), price, product.get("url") or offers.get("url"),
+                product.get("image"), offers.get("highPrice"))
+
+    for scope in soup.find_all(attrs={"itemtype": re.compile(r"schema\.org/Product", re.I)}):
+        name_tag = scope.find(attrs={"itemprop": "name"})
+        price_tag = scope.find(attrs={"itemprop": re.compile(r"^(price|lowPrice)$")})
+        if not name_tag or not price_tag:
+            continue
+        name = name_tag.get("content") or name_tag.get_text(" ")
+        price = price_tag.get("content") or price_tag.get_text(" ")
+        price = re.sub(r"[^\d.,]", "", price).replace(".", "").replace(",", "")
+        url_tag = scope.find(attrs={"itemprop": "url"})
+        url = (url_tag.get("href") or url_tag.get("content")) if url_tag else None
+        if not url:
+            link = scope.find("a", href=True)
+            url = link["href"] if link else None
+        img_tag = scope.find(attrs={"itemprop": "image"})
+        image = (img_tag.get("src") or img_tag.get("content")) if img_tag else None
+        add(name, price, url, image)
+
+    return items[:max_items]
+
+
 def diagnose_empty_render(html):
     """
     When a browser-rendered category parses to 0 items, this can't
@@ -1242,6 +1348,11 @@ async def fetch_category(key, url, max_items=MAX_ITEMS_PER_CATEGORY, needs_brows
     # truncate to what was actually asked for.
     raw_cap = max_items * 4 if extractor else max_items
     items = parse_listing(html, max_items=raw_cap, base_url=url)
+    structured = parse_structured_listing(html, max_items=raw_cap, base_url=url)
+    if len(structured) > len(items):
+        print(f"  Using the page's structured product data ({len(structured)} items) "
+              f"instead of the text parse ({len(items)} items).")
+        items = structured
     if extractor:
         extract_fn, _ = extractor
         for item in items:

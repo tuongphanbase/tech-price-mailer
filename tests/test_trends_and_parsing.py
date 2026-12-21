@@ -206,3 +206,33 @@ class CategoryCountReport(unittest.TestCase):
             self.assertIn("| GEARVN | HDD | 1 | short |", table)
             self.assertIn("| MEMORYZONE | SSD | 20 |  |", table)
             self.assertIn("| HACOM | RAM Laptop | 0 | error |", table)
+
+
+class StructuredListing(unittest.TestCase):
+    def test_jsonld_itemlist(self):
+        html = """<html><head><script type="application/ld+json">
+        {"@context":"https://schema.org","@type":"ItemList","itemListElement":[
+          {"@type":"ListItem","position":1,"item":{"@type":"Product","name":"HDD WD Blue 2TB 3.5 inch 7200RPM",
+            "url":"/products/hdd-wd-blue-2tb","image":["/img/a.jpg"],
+            "offers":{"@type":"Offer","price":"1650000","priceCurrency":"VND"}}},
+          {"@type":"ListItem","position":2,"item":{"@type":"Product","name":"HDD Seagate 4TB",
+            "url":"/products/hdd-seagate-4tb","offers":[{"@type":"AggregateOffer","lowPrice":2890000,"highPrice":3190000}]}}
+        ]}</script></head><body></body></html>"""
+        items = m.parse_structured_listing(html, base_url="https://gearvn.com/collections/hdd")
+        self.assertEqual([i["price"] for i in items], ["1.650.000", "2.890.000"])
+        self.assertEqual(items[0]["product_url"], "https://gearvn.com/products/hdd-wd-blue-2tb")
+        self.assertEqual(items[0]["image_url"], "https://gearvn.com/img/a.jpg")
+        self.assertEqual(items[1]["old_price"], "3.190.000")
+
+    def test_microdata(self):
+        html = """<div itemscope itemtype="http://schema.org/Product">
+          <a itemprop="url" href="/ram-laptop-kingston-8gb"><span itemprop="name">RAM Laptop Kingston 8GB DDR4 3200MHz</span></a>
+          <span itemprop="price" content="1290000">1.290.000₫</span></div>
+          <div itemscope itemtype="https://schema.org/Product"><span itemprop="name">No price item</span></div>"""
+        items = m.parse_structured_listing(html, base_url="https://memoryzone.com.vn/ram-laptop")
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["price"], "1.290.000")
+        self.assertEqual(items[0]["product_url"], "https://memoryzone.com.vn/ram-laptop-kingston-8gb")
+
+    def test_page_without_structured_data(self):
+        self.assertEqual(m.parse_structured_listing("<html><body><p>1.000.000đ</p></body></html>"), [])
