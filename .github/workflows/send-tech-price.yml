@@ -53,6 +53,18 @@ jobs:
           TIMEZONE: "Asia/Ho_Chi_Minh"
         run: python ram_ssd_laptop_price_emailer.py generate
 
+      - name: Keep the HTML of short categories for checking
+        # Pages that parsed fewer items than expected (see the job summary)
+        # are saved by the generate step; keep them for a week so the
+        # parser can be checked against what the site really showed.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-html
+          path: debug-html/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Warn that the Gmail secrets are missing
         if: env.HAS_GMAIL != 'true'
         run: echo "::warning::GMAIL_ADDRESS / GMAIL_APP_PASSWORD secrets are not set, so no email was sent. Add them in Settings -> Secrets and variables -> Actions."

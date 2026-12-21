@@ -2121,7 +2121,69 @@ async def _fetch_one_category(cat, browser, semaphore):
         )
         if cat.get("needs_browser") and rendered_html:
             print(diagnose_empty_render(rendered_html), file=sys.stderr)
-    return cat, items, had_error
+    return cat, items, had_error, rendered_html
+
+
+# A category that parses fewer items than this is reported as short in the
+# run summary, and its page HTML is kept for checking parse_listing()
+# against (see report_category_counts).
+UNDERFILLED_THRESHOLD = int(os.environ.get("UNDERFILLED_THRESHOLD") or str(MAX_ITEMS_PER_CATEGORY // 2))
+DEBUG_HTML_DIR = os.environ.get("DEBUG_HTML_DIR", "debug-html")
+
+
+def _safe_filename(text):
+    return re.sub(r"[^A-Za-z0-9_-]+", "-", text).strip("-") or "page"
+
+
+def report_category_counts(results, summary_path=None, debug_dir=DEBUG_HTML_DIR,
+                           threshold=UNDERFILLED_THRESHOLD):
+    """Shows how many items each retailer/category returned, so a short
+    category is visible instead of quietly missing from the email.
+
+    - Prints one line per category and, on GitHub Actions, writes the
+      same table to the job summary (GITHUB_STEP_SUMMARY).
+    - Saves the page HTML of every category under `threshold` items to
+      `debug_dir`, which the workflow uploads as a run artifact. The dev
+      environment can't open these retailers' pages, so this is the only
+      way to see what a short page really contained (a bot check, a
+      changed card layout, or a category that is simply small).
+
+    Returns the list of (site_label, label, count) rows that were short.
+    """
+    rows = []
+    short = []
+    for cat, items, had_error, html in results:
+        count = len(items)
+        note = "error" if had_error else ("short" if count < threshold else "")
+        rows.append((cat["site_label"], cat["label"], count, note))
+        if count < threshold:
+            short.append((cat["site_label"], cat["label"], count))
+            if debug_dir and html:
+                os.makedirs(debug_dir, exist_ok=True)
+                name = _safe_filename(f"{cat['site']}-{cat['key']}") + ".html"
+                with open(os.path.join(debug_dir, name), "w", encoding="utf-8") as f:
+                    f.write(f"<!-- source: {cat['url']} | parsed items: {count} -->\n")
+                    f.write(html)
+
+    print("Items per retailer/category:")
+    for site_label, label, count, note in rows:
+        print(f"  {site_label} - {label}: {count}{' (' + note + ')' if note else ''}")
+
+    summary_path = summary_path or os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        lines = [
+            "### Items per retailer/category",
+            "",
+            f"Categories under {threshold} items are marked; their page HTML is in the "
+            f"`{debug_dir}` artifact of this run.",
+            "",
+            "| Retailer | Category | Items | Note |",
+            "|---|---|---:|---|",
+        ]
+        lines += [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in rows]
+        with open(summary_path, "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+    return short
 
 
 async def _cmd_generate_async():
@@ -2168,10 +2230,12 @@ async def _cmd_generate_async():
         if playwright_ctx is not None:
             await playwright_ctx.stop()
 
+    report_category_counts(results)
+
     categories_data = []
     total_items = 0
     had_fetch_error = False
-    for cat, items, had_error in results:
+    for cat, items, had_error, _html in results:
         categories_data.append({**cat, "items": items})
         total_items += len(items)
         had_fetch_error = had_fetch_error or had_error

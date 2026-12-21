@@ -2,6 +2,8 @@
 
 Offline checks for the price-trend lookup and the listing parser.
 """
+import os
+import tempfile
 import unittest
 from datetime import date, timedelta
 
@@ -176,3 +178,31 @@ class ParseListing(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CategoryCountReport(unittest.TestCase):
+    def test_short_categories_are_reported_and_saved(self):
+        cat = lambda site, key, label: {  # noqa: E731
+            "site": site, "site_label": site.upper(), "key": key, "label": label,
+            "url": f"https://example.com/{key}",
+        }
+        results = [
+            (cat("gearvn", "hdd", "HDD"), [{"name": "a"}], False, "<html>hdd page</html>"),
+            (cat("memoryzone", "ssd", "SSD"), [{"name": str(i)} for i in range(20)], False, "<html>ok</html>"),
+            (cat("hacom", "ram", "RAM Laptop"), [], True, None),
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            summary = os.path.join(d, "summary.md")
+            debug = os.path.join(d, "debug-html")
+            short = m.report_category_counts(results, summary_path=summary, debug_dir=debug, threshold=12)
+            self.assertEqual(short, [("GEARVN", "HDD", 1), ("HACOM", "RAM Laptop", 0)])
+            self.assertEqual(os.listdir(debug), ["gearvn-hdd.html"])
+            with open(os.path.join(debug, "gearvn-hdd.html"), encoding="utf-8") as f:
+                saved = f.read()
+            self.assertIn("parsed items: 1", saved)
+            self.assertIn("hdd page", saved)
+            with open(summary, encoding="utf-8") as f:
+                table = f.read()
+            self.assertIn("| GEARVN | HDD | 1 | short |", table)
+            self.assertIn("| MEMORYZONE | SSD | 20 |  |", table)
+            self.assertIn("| HACOM | RAM Laptop | 0 | error |", table)
