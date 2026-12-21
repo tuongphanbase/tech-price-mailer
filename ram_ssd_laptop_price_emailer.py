@@ -146,13 +146,9 @@ import io
 import json
 import os
 import re
-import smtplib
-import ssl
 import sys
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 from html import escape
 from urllib.parse import urljoin
 
@@ -160,6 +156,8 @@ import certifi
 import requests
 import urllib3
 from bs4 import BeautifulSoup
+
+import botkit
 
 if os.environ.get("ALLOW_INSECURE_SSL_FALLBACK", "false").lower() == "true":
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -768,23 +766,10 @@ def fetch_page(url):
     """GET a page, verifying TLS against certifi's CA bundle explicitly
     (see gold-price-emailer's fetch_page for why). ALLOW_INSECURE_SSL_FALLBACK
     is an explicit opt-in last resort if that still fails."""
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=15, verify=certifi.where())
-        resp.raise_for_status()
-        return resp.text
-    except requests.exceptions.SSLError as e:
-        print(f" TLS verification failed with certifi's CA bundle: {e}", file=sys.stderr)
-        if not ALLOW_INSECURE_SSL_FALLBACK:
-            print(
-                " Set ALLOW_INSECURE_SSL_FALLBACK=true to retry without verification "
-                "as a last resort.",
-                file=sys.stderr,
-            )
-            raise
-        print(" ALLOW_INSECURE_SSL_FALLBACK=true - retrying with TLS verification disabled.", file=sys.stderr)
-        resp = requests.get(url, headers=HEADERS, timeout=15, verify=False)
-        resp.raise_for_status()
-        return resp.text
+    return botkit.http_get(
+        url, headers=HEADERS, timeout=15,
+        verify=certifi.where(), insecure_fallback=ALLOW_INSECURE_SSL_FALLBACK,
+    ).text
 
 
 # Text of the automatic "checking your browser" interstitials seen on
@@ -2439,18 +2424,8 @@ def cmd_generate():
 
 
 def cmd_send():
-    sender = os.environ.get("GMAIL_ADDRESS")
-    app_password = os.environ.get("GMAIL_APP_PASSWORD")
-    recipient = os.environ.get("TECH_RECIPIENT")
-
-    missing = [name for name, val in [
-        ("GMAIL_ADDRESS", sender),
-        ("GMAIL_APP_PASSWORD", app_password),
-        ("TECH_RECIPIENT", recipient),
-    ] if not val]
-    if missing:
-        print(f"Missing required environment variables: {', '.join(missing)}", file=sys.stderr)
-        sys.exit(1)
+    sender, app_password, recipient = botkit.require_env(
+        "GMAIL_ADDRESS", "GMAIL_APP_PASSWORD", "TECH_RECIPIENT")
 
     meta_path = os.path.join(EMAIL_DIR, "meta.json")
     if not os.path.exists(meta_path):
@@ -2463,24 +2438,9 @@ def cmd_send():
         print("Nothing to send this run (unchanged prices, or generate found no items).")
         return
 
-    with open(os.path.join(EMAIL_DIR, "subject.txt")) as f:
-        subject = f.read()
-    with open(os.path.join(EMAIL_DIR, "body.html")) as f:
-        html_body = f.read()
-    with open(os.path.join(EMAIL_DIR, "body.txt")) as f:
-        text_body = f.read()
-
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
-    msg["From"] = sender
-    msg["To"] = recipient
-    msg.attach(MIMEText(text_body, "plain"))
-    msg.attach(MIMEText(html_body, "html"))
-
-    context = ssl.create_default_context()
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context) as server:
-        server.login(sender, app_password)
-        server.send_message(msg)
+    draft = botkit.read_draft(EMAIL_DIR)
+    msg = botkit.build_email(draft["subject"], sender, recipient, draft["text"], draft["html"])
+    botkit.send_email(msg, sender, app_password)
 
     print(f"Sent to {recipient}!")
 
