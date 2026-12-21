@@ -2297,6 +2297,16 @@ def report_category_counts(results, summary_path=None, debug_dir=DEBUG_HTML_DIR,
     return short
 
 
+def report_status(level, message):
+    """
+    Leave a note for the emailer dashboard: a GitHub Actions annotation
+    titled "bot-status". Use "error" when no item came back and no email
+    was sent, "warning" when a whole retailer came back empty.
+    """
+    text = " ".join(str(message).split()).replace("%", "%25")
+    print(f"::{level} title=bot-status::{text}", flush=True)
+
+
 async def _cmd_generate_async():
     if os.path.exists(EMAIL_DIR):
         for f in os.listdir(EMAIL_DIR):
@@ -2353,7 +2363,21 @@ async def _cmd_generate_async():
 
     if total_items == 0 and had_fetch_error:
         print("All categories failed to fetch. Aborting without sending.", file=sys.stderr)
+        report_status("error", "Mọi cửa hàng đều lỗi khi tải trang, không gửi email.")
         sys.exit(1)
+    if total_items == 0:
+        print("Every category parsed 0 items. Not sending an empty email.", file=sys.stderr)
+        report_status("error", "Không đọc được sản phẩm nào (0 món), không gửi email.")
+        with open(os.path.join(EMAIL_DIR, "meta.json"), "w") as f:
+            json.dump({"send": False, "items": 0}, f)
+        return
+
+    per_site = {}
+    for cat in categories_data:
+        per_site[cat["site_label"]] = per_site.get(cat["site_label"], 0) + len(cat["items"])
+    empty_sites = [site for site, n in per_site.items() if n == 0]
+    if empty_sites:
+        report_status("warning", f"Cửa hàng không có sản phẩm nào: {', '.join(empty_sites)}.")
 
     if total_items:
         price_history = load_price_history()
