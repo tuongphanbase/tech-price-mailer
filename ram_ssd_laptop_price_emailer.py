@@ -144,6 +144,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -157,6 +158,7 @@ import requests
 import urllib3
 from bs4 import BeautifulSoup
 
+import botchart
 import botkit
 
 if os.environ.get("ALLOW_INSECURE_SSL_FALLBACK", "false").lower() == "true":
@@ -715,6 +717,13 @@ def _price_to_int(price_str):
         return None
 
 
+# Raise a shop's number when its page reader starts reporting another kind of
+# price. GEARVN: 2 since the reader takes the sale price; before, it often took
+# the crossed-out one, so a comparison across that change shows a price cut
+# that never happened. Entries saved without "reader" are version 1.
+READER_VERSION = {"gearvn": 2}
+
+
 def update_history_and_get_trends(history, site, cat_key, items, today):
     """
     For each item: look up trend info (% change vs the price point
@@ -726,6 +735,7 @@ def update_history_and_get_trends(history, site, cat_key, items, today):
     nothing.
     """
     today_str = today.isoformat()
+    reader = READER_VERSION.get(site, 1)
     cutoff_str = (today - timedelta(days=HISTORY_MAX_AGE_DAYS)).isoformat()
 
     for item in items:
@@ -743,6 +753,8 @@ def update_history_and_get_trends(history, site, cat_key, items, today):
                 # a point from well outside the window isn't "N days ago".
                 candidates = []
                 for e in entries:
+                    if e.get("reader", 1) != reader:
+                        continue
                     try:
                         diff = abs((date.fromisoformat(e["date"]) - target).days)
                     except ValueError:
@@ -758,10 +770,118 @@ def update_history_and_get_trends(history, site, cat_key, items, today):
 
         if current is not None:
             entries = [e for e in entries if e["date"] != today_str]
-            entries.append({"date": today_str, "price": current})
+            entries.append({"date": today_str, "price": current, **({"reader": reader} if reader > 1 else {})})
             entries = [e for e in entries if e["date"] >= cutoff_str]
             entries.sort(key=lambda e: e["date"])
             history[key] = entries
+
+
+# --- History chart ---
+
+CHART_DAYS = 90
+CHART_DROP_DAYS = 30
+CHART_DROPS = 3         # this many products with the biggest price cut
+CHART_INDEXES = 3       # this many categories; the rest are one line of words
+CHART_MIN_ITEMS = 5     # fewer products than this say nothing about a category
+CHART_MAX_GAP_DAYS = 14  # don't compare with a price older than this
+CHART_MAX_STEP = 2      # a price that doubles or halves overnight is a misread page
+
+
+def _price_steps(entries, start):
+    """[(date, price before, price)] between neighbouring history entries since
+    `start` that can be compared: no long gap, no misread."""
+    steps = []
+    window = [e for e in entries if e["date"] >= start and e["price"]]
+    for before, after in zip(window, window[1:]):
+        gap = (date.fromisoformat(after["date"]) - date.fromisoformat(before["date"])).days
+        if gap <= CHART_MAX_GAP_DAYS and 1 / CHART_MAX_STEP < after["price"] / before["price"] < CHART_MAX_STEP:
+            steps.append((after["date"], before["price"], after["price"]))
+    return steps
+
+
+def category_price_index(histories, today):
+    """[(date, index)] for one category, 100 on the first day of the chart.
+
+    The plain average price would jump whenever a shop adds an expensive
+    laptop. This index instead moves by the average change of the products
+    that have a price on both days, so it only reacts to real price changes.
+    """
+    start = (today - timedelta(days=CHART_DAYS)).isoformat()
+    changes, first_days = {}, []
+    for entries in histories:
+        steps = _price_steps(entries, start)
+        first_days += [e["date"] for e in entries if e["date"] >= start][:1]
+        for day, before, after in steps:
+            changes.setdefault(day, []).append(math.log(after / before))
+    level, points = 100.0, []
+    for day in sorted(changes):
+        if len(changes[day]) < CHART_MIN_ITEMS:
+            continue
+        if not points:
+            points.append((min(d for d in first_days if d < day), level))
+        level *= math.exp(sum(changes[day]) / len(changes[day]))
+        points.append((day, level))
+    return points
+
+
+# Words that only repeat the category, and the spec list in brackets.
+_GENERIC_NAME_RE = re.compile(
+    r"^(?:(?:màn hình|laptop|vga|card màn hình|bo mạch chủ|mainboard|ổ cứng|nguồn(?: máy tính)?|ram|gaming)\s+)+",
+    re.IGNORECASE)
+
+
+def _short_name(name):
+    name = re.sub(r"\s*\(.*$", "", name).strip() or name
+    return _GENERIC_NAME_RE.sub("", name) or name
+
+
+def history_chart(categories_data, history, today):
+    """The products whose price fell the most in CHART_DROP_DAYS days, then the
+    price index of the CHART_INDEXES categories that moved the most (the other
+    categories are named with their change). Only products in this run's email count.
+    Returns botchart.email_chart()'s {"png", "html", "text"}."""
+    by_type, drops, seen = {}, [], set()
+    drop_start = (today - timedelta(days=CHART_DROP_DAYS)).isoformat()
+    for cat in categories_data:
+        for item in cat["items"]:
+            key = item_history_key(cat["site"], cat["key"], item)
+            reader = READER_VERSION.get(cat["site"], 1)
+            entries = [e for e in history.get(key, []) if e.get("reader", 1) == reader]
+            if key in seen or not entries:
+                continue
+            seen.add(key)
+            by_type.setdefault(cat["key"], []).append(entries)
+            window = [e for e in entries if e["date"] >= drop_start]
+            # Every step must be comparable, or the cut may not be real.
+            if len(window) < 2 or len(_price_steps(entries, drop_start)) != len(window) - 1:
+                continue
+            panel = botchart.panel(_short_name(item["name"]), [(e["date"], e["price"]) for e in window],
+                                   unit="đ", days=CHART_DROP_DAYS, today=today, step=True, good="down",
+                                   detail=re.sub(r"\s*\(.*$", "", cat["site_label"]))
+            if panel and panel["pct"] and panel["pct"] < 0:
+                drops.append(panel)
+    panels = []
+    for key in [t for t in TYPE_ORDER if t in by_type] + [t for t in by_type if t not in TYPE_ORDER]:
+        label = TYPE_META.get(key, (key.title(), ""))[0].split(" - ")[0]
+        panels.append(botchart.panel(label, category_price_index(by_type[key], today),
+                                     decimals=1, days=CHART_DAYS, today=today, good="down"))
+    drops = sorted(drops, key=lambda p: p["pct"])[:CHART_DROPS]
+    panels = botchart.enough(panels)
+    top = sorted(panels, key=lambda p: abs(p["pct"] or 0), reverse=True)[:CHART_INDEXES]
+    rest = [p for p in panels if p not in top]
+    for p in top:
+        p["title"] = f"Mức giá {p['title']}"
+    note = []
+    if drops:
+        note.append(f"{len(drops)} món giảm giá nhiều nhất trong {CHART_DROP_DAYS} ngày.")
+    if top:
+        note.append("Mức giá là giá chung của cả nhóm hàng, ngày đầu là 100.")
+    chart = botchart.email_chart("pricechart", drops + top, note=" ".join(note))
+    if rest:
+        line = f"Các nhóm khác, trong {CHART_DAYS} ngày: {botchart.brief(rest)}."
+        chart["html"] += f'<p style="margin:6px 0 0;font-size:13px;line-height:1.5;">{escape(line)}</p>'
+        chart["text"].append(line)
+    return chart
 
 
 def fetch_page(url):
@@ -1482,9 +1602,9 @@ def _trend_html(item):
         if pct is None:
             parts.append(f"<span style='color:#C9CDD3;'>{label_html}&nbsp;—</span>")
         elif pct > 0:
-            parts.append(f"<span style='color:#C6362B;'>{label_html}&nbsp;▲{pct:g}%</span>")
+            parts.append(f"<span style='color:#C6362B;'>{label_html}&nbsp;▲{f'{pct:g}'.replace('.', ',')}%</span>")
         elif pct < 0:
-            parts.append(f"<span style='color:#1A7F4B;'>{label_html}&nbsp;▼{abs(pct):g}%</span>")
+            parts.append(f"<span style='color:#1A7F4B;'>{label_html}&nbsp;▼{f'{abs(pct):g}'.replace('.', ',')}%</span>")
         else:
             parts.append(f"<span style='color:#6E7581;'>{label_html}&nbsp;•0%</span>")
     return (
@@ -1615,9 +1735,9 @@ def _fold_html(fold_id, header_html, content_html, outer_style="", label_style="
 
 
 def _render_offer_cards(cat, color, columns=4):
-    """The source line + a card-grid (built from nested tables, not
-    flexbox/CSS grid, so it degrades safely in Outlook and other
-    less-capable email clients) for one (retailer, category) pairing -
+    """The source line + a card-grid (inline blocks, not flexbox/CSS grid,
+    which many email clients drop; Outlook on Windows stacks the cards) for
+    one (retailer, category) pairing -
     i.e. one retailer's offers within a type section."""
     spec_cols = SPEC_EXTRACTORS.get(cat["key"], (None, []))[1]
     if not cat["items"]:
@@ -1638,23 +1758,13 @@ def _render_offer_cards(cat, color, columns=4):
             _card_html(item, spec_cols, cat["url"], thumb_size=thumb_size, padding=padding, name_size=name_size)
             for item in cat["items"]
         ]
-        # Pad to a full row so the last row doesn't stretch lopsidedly -
-        # an empty cell holds the column width instead.
-        while len(cards) % columns != 0:
-            cards.append("")
-        grid_rows = []
-        for i in range(0, len(cards), columns):
-            cells = "".join(
-                f"<td width='{100 // columns}%' style='padding:5px;vertical-align:top;'>{card}</td>"
-                for card in cards[i : i + columns]
-            )
-            grid_rows.append(f"<tr>{cells}</tr>")
-        body = (
-            "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' "
-            "style='border-collapse:collapse;table-layout:fixed;'>"
-            + "".join(grid_rows)
-            + "</table>"
-        )
+        # Inline blocks rather than table cells, so the cards wrap: `columns` per
+        # row on a computer (636 px inside the 680 px email), two on a phone.
+        body = "<div style='font-size:0;'>" + "".join(
+            f"<div style='display:inline-block;width:{636 // columns}px;max-width:100%;vertical-align:top;'>"
+            f"<div style='padding:4px;font-size:{name_size}px;'>{card}</div></div>"
+            for card in cards
+        ) + "</div>"
     header_html = (
         # Retailer names stay dark text; colour is kept for prices and trends.
         f"<span style='font-size:13px;font-weight:600;color:#1D2129;'>{escape(cat['site_label'])}</span>"
@@ -2069,7 +2179,7 @@ def generate_price_dashboard(categories_data, price_history, timestamp):
     return "docs/index.html"
 
 
-def build_html(categories_data, timestamp):
+def build_html(categories_data, timestamp, chart=None):
     # Assign each retailer a stable color, in the order it first appears,
     # regardless of how sections get grouped below.
     site_colors = {}
@@ -2119,6 +2229,12 @@ def build_html(categories_data, timestamp):
             f"Xem bảng giá tương tác (lọc, tìm kiếm, biểu đồ theo sản phẩm)</a></div>"
         )
 
+    chart_row = (
+        "<tr><td style='padding:16px 20px;border-bottom:1px solid #E2E4E8;'>"
+        "<div style='font-size:16px;font-weight:600;color:#1D2129;margin-bottom:10px;'>Biểu đồ thay đổi giá</div>"
+        f"{chart['html']}</td></tr>" if chart else ""
+    )
+
     return f"""\
 <html>
 <head>
@@ -2131,14 +2247,15 @@ def build_html(categories_data, timestamp):
 </style>
 </head>
 <body style="margin:0;padding:0;background:#F4F5F7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;color:#1D2129;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F5F7;padding:24px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background:#F4F5F7;padding:24px 0;">
 <tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px;background:#ffffff;border:1px solid #E2E4E8;border-radius:8px;overflow:hidden;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;max-width:680px;text-align:left;background:#ffffff;border:1px solid #E2E4E8;border-radius:8px;overflow:hidden;">
 <tr><td style="padding:18px 20px 16px;border-bottom:1px solid #E2E4E8;">
 <div style="font-size:20px;font-weight:600;line-height:1.3;color:#1D2129;">Bảng giá RAM · SSD · Laptop</div>
 <div style="font-size:13px;color:#596170;margin-top:2px;">Cập nhật {escape(timestamp)}</div>
 {dashboard_link_html}
 </td></tr>
+{chart_row}
 {''.join(type_blocks)}
 <tr><td style="padding:16px 20px;background:#F7F8FA;border-top:1px solid #E2E4E8;">
 <div style="font-size:12px;color:#6E7581;line-height:1.6;">
@@ -2156,8 +2273,10 @@ lòng kiểm tra lại giá trên website trước khi đặt hàng.
 </html>"""
 
 
-def build_plain_text(categories_data, timestamp):
+def build_plain_text(categories_data, timestamp, chart=None):
     lines = [f"Gia RAM/SSD/Laptop - cap nhat {timestamp}", ""]
+    if chart:
+        lines += ["== Bieu do thay doi gia =="] + chart["text"] + [""]
 
     types_present = []
     by_type = {}
@@ -2474,8 +2593,12 @@ async def _cmd_generate_async():
 
     now, timestamp = resolve_timestamp()
     subject = f"Gia RAM/SSD/Laptop - {now.strftime('%d/%m/%Y %H:%M')}"
-    html_body = build_html(categories_data, timestamp)
-    text_body = build_plain_text(categories_data, timestamp)
+    chart = history_chart(categories_data, price_history, now.date())
+    if chart["png"]:
+        with open(os.path.join(EMAIL_DIR, "chart.png"), "wb") as f:
+            f.write(chart["png"])
+    html_body = build_html(categories_data, timestamp, chart)
+    text_body = build_plain_text(categories_data, timestamp, chart)
 
     with open(os.path.join(EMAIL_DIR, "subject.txt"), "w") as f:
         f.write(subject)
@@ -2510,7 +2633,13 @@ def cmd_send():
         return
 
     draft = botkit.read_draft(EMAIL_DIR)
-    msg = botkit.build_email(draft["subject"], sender, recipient, draft["text"], draft["html"])
+    images = []
+    chart_path = os.path.join(EMAIL_DIR, "chart.png")  # EMAIL_DIR is emptied by every generate
+    if os.path.exists(chart_path):
+        with open(chart_path, "rb") as f:
+            images.append(("pricechart", f.read(), "bieu-do.png"))
+    msg = botkit.build_email(draft["subject"], sender, recipient, draft["text"], draft["html"],
+                             inline_images=images)
     botkit.send_email(msg, sender, app_password)
 
     print(f"Sent to {recipient}!")

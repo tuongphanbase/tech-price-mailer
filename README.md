@@ -233,6 +233,19 @@ date falls in the gap shows "—" rather than comparing against the last
 point before the gap. Old points beyond ~400 days are pruned
 automatically so the state file doesn't grow forever.
 
+The top of the email also has a **chart** drawn from the same history:
+
+- the 3 products whose price fell the most in the last 30 days;
+- a price index for the 3 categories that moved the most over the last 90 days,
+  100 on the first day shown (the other categories are one line of words). It moves by the average change of the products priced on both days,
+  so a new expensive item on a shelf doesn't look like a price rise.
+
+It is an inline PNG from `botchart.py` (shared with the other bots, original in
+`emailer-dashboard`), since Gmail removes SVG and scripts. The plain-text email
+has the same numbers in words. GEARVN history saved before its reader was fixed
+often holds the crossed-out price, so those points are not compared with new
+ones (`READER_VERSION`); GEARVN's trends start again from that day.
+
 A few things worth knowing:
 - Items are matched by product URL, so they track cleanly across runs.
   A listing line with no product link around it is skipped entirely -
