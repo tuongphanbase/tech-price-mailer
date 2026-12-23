@@ -394,6 +394,11 @@ TREND_MATCH_TOLERANCE_DAYS = {"7 ngày": 3, "1 tháng": 7, "6 tháng": 20, "1 n�
 # forever - a bit past the longest trend window (1 year) is plenty.
 HISTORY_MAX_AGE_DAYS = 400
 SEND_ONLY_ON_CHANGE = os.environ.get("SEND_ONLY_ON_CHANGE", "false").lower() == "true"
+# BIG_DROPS_ONLY=true: the morning summary email (emailer-dashboard) carries the
+# prices, so this bot only emails when an item got at least BIG_DROP_PCT %
+# cheaper than in its last email.
+BIG_DROPS_ONLY = os.environ.get("BIG_DROPS_ONLY", "false").lower() == "true"
+BIG_DROP_PCT = float(os.environ.get("BIG_DROP_PCT") or "10")
 ALLOW_INSECURE_SSL_FALLBACK = os.environ.get("ALLOW_INSECURE_SSL_FALLBACK", "false").lower() == "true"
 MAX_ITEMS_PER_CATEGORY = int(os.environ.get("MAX_ITEMS_PER_CATEGORY") or "24")
 # How long to let a headless-browser page (HACOM/Phong Vu) finish loading +
@@ -662,10 +667,49 @@ def load_last_hash(path=STATE_FILE):
         return None
 
 
-def save_last_hash(price_hash, path=STATE_FILE):
+def load_state(path=STATE_FILE):
+    """The whole dedup state file as a dict ({} when missing or unreadable)."""
+    try:
+        with open(path) as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
+def save_last_hash(price_hash, path=STATE_FILE, **extra):
+    """Save the price hash, keeping the file's other keys (sent_prices)."""
+    state = load_state(path)
+    state.update(extra)
+    state["hash"] = price_hash
+    state["updated"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w") as f:
-        json.dump({"hash": price_hash, "updated": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}, f)
+        json.dump(state, f)
+
+
+def item_prices(categories_data):
+    """{"gearvn | ram | <url or name>": price} for every item with a price."""
+    prices = {}
+    for cat in categories_data:
+        for it in cat["items"]:
+            if isinstance(it.get("price"), (int, float)) and it["price"] > 0:
+                prices[f"{cat['site']} | {cat['key']} | {it.get('url') or it['name']}"] = it["price"]
+    return prices
+
+
+def big_drops(reference, current, threshold_pct, names=None):
+    """Items at least threshold_pct % cheaper than in reference:
+    [(name, old, new, pct)], biggest drop first."""
+    names = names or {}
+    drops = []
+    for key, new in current.items():
+        old = reference.get(key)
+        if old and new < old:
+            pct = (old - new) / old * 100
+            if pct >= threshold_pct:
+                drops.append((names.get(key, key.split(" | ")[-1]), old, new, pct))
+    return sorted(drops, key=lambda d: -d[3])
 
 
 def hash_data(data):
@@ -2620,6 +2664,31 @@ async def _cmd_generate_async():
 
     now, timestamp = resolve_timestamp()
     subject = f"Gia RAM/SSD/Laptop - {now.strftime('%d/%m/%Y %H:%M')}"
+    sent_prices = None
+    if BIG_DROPS_ONLY:
+        current = item_prices(categories_data)
+        reference = load_state().get("sent_prices")
+        # Items missing this run keep their last emailed price.
+        sent_prices = {**(reference or {}), **current}
+        if not reference:
+            print("No prices from a previous email yet: saving these as the reference, no email.")
+            save_last_hash(price_hash, sent_prices=sent_prices)
+            with open(os.path.join(EMAIL_DIR, "meta.json"), "w") as f:
+                json.dump({"send": False}, f)
+            return
+        names = {f"{c['site']} | {c['key']} | {it.get('url') or it['name']}": f"{it['name']} ({c['site_label']})"
+                 for c in categories_data for it in c["items"]}
+        drops = big_drops(reference, current, BIG_DROP_PCT, names)
+        if not drops:
+            print(f"No item is {BIG_DROP_PCT:g}% or more cheaper than in the last email - "
+                  "the morning summary email carries today's prices, so no email.")
+            save_last_hash(price_hash)
+            with open(os.path.join(EMAIL_DIR, "meta.json"), "w") as f:
+                json.dump({"send": False}, f)
+            return
+        for name, old, new, pct in drops[:20]:
+            print(f"  big drop: {name} {old:,} -> {new:,} (-{pct:.0f}%)")
+        subject = f"Gia RAM/SSD/Laptop: {len(drops)} mon giam tu {BIG_DROP_PCT:g}% - {now.strftime('%d/%m/%Y %H:%M')}"
     chart = history_chart(categories_data, price_history, now.date())
     if chart["png"]:
         with open(os.path.join(EMAIL_DIR, "chart.png"), "wb") as f:
@@ -2636,7 +2705,10 @@ async def _cmd_generate_async():
     with open(os.path.join(EMAIL_DIR, "meta.json"), "w") as f:
         json.dump({"send": True, "items": total_items}, f)
 
-    save_last_hash(price_hash)
+    if sent_prices is not None:
+        save_last_hash(price_hash, sent_prices=sent_prices)
+    else:
+        save_last_hash(price_hash)
     print(f"Generated email ({total_items} item(s) total across {len(set(c['site'] for c in categories_data))} retailer(s)). Saved to ./{EMAIL_DIR}/")
 
 

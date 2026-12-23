@@ -50,6 +50,10 @@ jobs:
       - name: Generate email
         env:
           SEND_ONLY_ON_CHANGE: "true"
+          # The morning summary email (emailer-dashboard) carries the prices; this bot
+          # only emails when an item got 10% or more cheaper than in its last email.
+          BIG_DROPS_ONLY: "true"
+          BIG_DROP_PCT: "10"
           TIMEZONE: "Asia/Ho_Chi_Minh"
         run: python ram_ssd_laptop_price_emailer.py generate
 
