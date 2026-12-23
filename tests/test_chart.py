@@ -46,6 +46,25 @@ class ChartTest(unittest.TestCase):
         self.assertEqual(len(chart["text"]), 1)
         self.assertIn("A (An Phát Computer): 150 đ, ▼ -25,0%", chart["text"][0])
 
+    def test_status_page_gets_the_same_panels(self):
+        history = {"A": entries((9, 200), (5, 150)), "B": entries((9, 100), (5, 120))}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(bot, "CHART_PAGE_FILE",
+                                                                     os.path.join(tmp, "docs", "chart.json")):
+            bot.save_page_chart([category(names="AB")], history, TODAY)
+            import json
+            with open(bot.CHART_PAGE_FILE, encoding="utf-8") as f:
+                page = json.load(f)
+        self.assertEqual([p["title"] for p in page["panels"]], ["A"])
+        self.assertEqual(page["panels"][0]["change"], "▼ -25,0%")
+        self.assertEqual(page["panels"][0]["tone"], "good")
+        self.assertIn("giảm giá nhiều nhất", page["caption"])
+
+    def test_dashboard_page_shows_the_chart(self):
+        with open(bot.__file__, encoding="utf-8") as f:
+            page_template = f.read()  # docs/index.html is written from the template in the script
+        self.assertIn('<section id="history" hidden></section>', page_template)
+        self.assertIn("BotChart.mount(document.getElementById('history'), {repo: 'tech-price-mailer'})", page_template)
+
     def test_gearvn_prices_from_the_old_reader_do_not_count(self):
         old, new = entries((9, 200), (5, 200)), entries((2, 150), (1, 150), reader=2)
         chart = bot.history_chart([category("gearvn", names=("A",))], {"A": old + new}, TODAY)

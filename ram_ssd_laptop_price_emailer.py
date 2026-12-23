@@ -835,11 +835,11 @@ def _short_name(name):
     return _GENERIC_NAME_RE.sub("", name) or name
 
 
-def history_chart(categories_data, history, today):
-    """The products whose price fell the most in CHART_DROP_DAYS days, then the
-    price index of the CHART_INDEXES categories that moved the most (the other
-    categories are named with their change). Only products in this run's email count.
-    Returns botchart.email_chart()'s {"png", "html", "text"}."""
+def history_panels(categories_data, history, today):
+    """(panels, note, rest): the products whose price fell the most in
+    CHART_DROP_DAYS days, then the price index of the CHART_INDEXES categories
+    that moved the most; rest are the other categories' panels, named only
+    with their change. Only products in this run's email count."""
     by_type, drops, seen = {}, [], set()
     drop_start = (today - timedelta(days=CHART_DROP_DAYS)).isoformat()
     for cat in categories_data:
@@ -876,12 +876,34 @@ def history_chart(categories_data, history, today):
         note.append(f"{len(drops)} món giảm giá nhiều nhất trong {CHART_DROP_DAYS} ngày.")
     if top:
         note.append("Mức giá là giá chung của cả nhóm hàng, ngày đầu là 100.")
-    chart = botchart.email_chart("pricechart", drops + top, note=" ".join(note))
+    return drops + top, " ".join(note), rest
+
+
+def history_chart(categories_data, history, today):
+    """history_panels() as botchart.email_chart()'s {"png", "html", "text"},
+    with the other categories' changes in one line under it."""
+    panels, note, rest = history_panels(categories_data, history, today)
+    chart = botchart.email_chart("pricechart", panels, note=note)
     if rest:
         line = f"Các nhóm khác, trong {CHART_DAYS} ngày: {botchart.brief(rest)}."
         chart["html"] += f'<p style="margin:6px 0 0;font-size:13px;line-height:1.5;">{escape(line)}</p>'
         chart["text"].append(line)
     return chart
+
+
+CHART_PAGE_FILE = os.path.join("docs", "chart.json")  # the dashboard page's "Những ngày qua"
+
+
+def save_page_chart(categories_data, history, today):
+    """The email's chart panels for docs/index.html, on every run with prices
+    (not only when an email goes out). Written only when it changes."""
+    try:
+        panels, note, rest = history_panels(categories_data, history, today)
+        if rest:
+            note = f"{note} Các nhóm khác, trong {CHART_DAYS} ngày: {botchart.brief(rest)}.".strip()
+        botchart.save_page(CHART_PAGE_FILE, panels, note=note)
+    except Exception as e:  # the page must never stop the bot
+        print(f"Could not update {CHART_PAGE_FILE}: {e}", file=sys.stderr)
 
 
 def fetch_page(url):
@@ -1884,6 +1906,8 @@ _PRICE_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
     <a class="btn" href="__REPO_URL__">Mã nguồn</a>
   </div>
 
+  <section id="history" hidden></section>
+
   <div class="tabs" id="tabs"></div>
   <div class="kpis" id="kpis"></div>
   <div class="controls">
@@ -2106,6 +2130,8 @@ document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (
 
 render();
 </script>
+<script src="../emailer-dashboard/botchart.js"></script>
+<script>if(window.BotChart) BotChart.mount(document.getElementById('history'), {repo: 'tech-price-mailer'});</script>
 </body>
 </html>
 """
@@ -2569,6 +2595,7 @@ async def _cmd_generate_async():
             f.write(build_history_csv(categories_data))
 
         generate_price_dashboard(categories_data, price_history, resolve_timestamp()[1])
+        save_page_chart(categories_data, price_history, resolve_timestamp()[0].date())
 
     price_hash = hash_data(
         [

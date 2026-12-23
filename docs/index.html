@@ -102,6 +102,8 @@
     <a class="btn" href="https://github.com/tuongphanbase/tech-price-mailer">Mã nguồn</a>
   </div>
 
+  <section id="history" hidden></section>
+
   <div class="tabs" id="tabs"></div>
   <div class="kpis" id="kpis"></div>
   <div class="controls">
@@ -324,5 +326,7 @@ document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (
 
 render();
 </script>
+<script src="../emailer-dashboard/botchart.js"></script>
+<script>if(window.BotChart) BotChart.mount(document.getElementById('history'), {repo: 'tech-price-mailer'});</script>
 </body>
 </html>

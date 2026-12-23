@@ -88,6 +88,7 @@ jobs:
           shopt -s nullglob
           if [ -f docs/price_history_latest.csv ]; then
             git add docs/price_history_latest.csv docs/*.html docs/dashboard-data/*.json
+            if [ -f docs/chart.json ]; then git add docs/chart.json; fi
             git diff --cached --quiet || git commit -m "Update price snapshot and dashboard [skip ci]"
             git push origin HEAD:main
           fi
