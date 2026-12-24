@@ -68,6 +68,40 @@ class StatusNotes(unittest.TestCase):
         self.assertTrue(meta["send"])
         self.assertIn("::warning title=bot-status::Cửa hàng không có sản phẩm nào: HACOM.", out)
 
+    def test_a_shop_that_blocks_the_bot_is_named_as_skipped(self):
+        blocked = cat("HACOM", "SSD", [])
+        blocked = ({**blocked[0], "blocked": True},) + blocked[1:]
+        out, meta = self.generate([cat("GEARVN", "RAM", [ITEM]), blocked, cat("ThinkPro", "RAM", [])])
+        self.assertTrue(meta["send"])
+        self.assertIn("::warning title=bot-status::Bỏ qua cửa hàng chặn bot (trang kiểm tra bảo mật): HACOM. "
+                      "Cửa hàng không có sản phẩm nào: ThinkPro.", out)
+
+
+class BotCheckPage(unittest.TestCase):
+    def test_hacom_check_page(self):
+        page = ("<html><head><title>Chờ một chút...</title><script>x()</script></head><body>"
+                "<h1>Kiểm tra bảo mật</h1><p>Đang kiểm tra kết nối của bạn. Để bảo vệ tài khoản và đơn hàng "
+                "của bạn, HACOM cần xác nhận bạn là người dùng thật.</p></body></html>")
+        self.assertTrue(emailer.is_bot_check_page(page))
+
+    def test_product_page_is_not_a_check(self):
+        self.assertFalse(emailer.is_bot_check_page("<html><body><div>RAM 16GB 1.000.000đ</div></body></html>"))
+        self.assertFalse(emailer.is_bot_check_page(None))
+
+    def test_fetch_marks_the_category_blocked(self):
+        import asyncio
+        page = "<html><body>Kiểm tra bảo mật - HACOM cần xác nhận bạn là người dùng thật.</body></html>"
+        cat_ = {"site": "hacom", "site_label": "HACOM", "key": "ssd", "label": "SSD",
+                "url": "https://hacom.vn/o-cung-ssd", "needs_browser": False}
+
+        async def fetch_category(*a, **k):
+            return [], page
+        with mock.patch.object(emailer, "fetch_category", new=fetch_category), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            got, items, _, _ = asyncio.run(emailer._fetch_one_category(cat_, None, asyncio.Semaphore(1)))
+        self.assertTrue(got["blocked"])
+        self.assertEqual(items, [])
+
 
 if __name__ == "__main__":
     unittest.main()

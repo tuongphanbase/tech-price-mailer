@@ -1530,6 +1530,28 @@ def parse_structured_listing(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""
     return items[:max_items]
 
 
+# Words of a bot-check page shown in place of the real one ("Kiểm tra bảo
+# mật ... HACOM cần xác nhận bạn là người dùng thật", seen on every HACOM
+# page since 21/12/2026). Such a page means the shop blocks automated
+# visitors: the bot skips that shop and says so, and does nothing to get
+# past the check.
+BOT_CHECK_PHRASES = (
+    "kiểm tra bảo mật", "người dùng thật", "just a moment", "checking your browser",
+    "verify you are human", "are you human", "captcha",
+)
+
+
+def is_bot_check_page(html):
+    """True when html is a "prove you are human" page, not a product list."""
+    if not html:
+        return False
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(["script", "style", "noscript", "template"]):
+        tag.decompose()
+    text = norm(soup.get_text(" ")).lower()[:3000]
+    return any(phrase in text for phrase in BOT_CHECK_PHRASES)
+
+
 def diagnose_empty_render(html):
     """
     When a browser-rendered category parses to 0 items, this can't
@@ -2469,6 +2491,10 @@ async def _fetch_one_category(cat, browser, semaphore):
         had_error = True
         items = []
     print(f"  Parsed {len(items)} item(s).")
+    if not items and is_bot_check_page(rendered_html):
+        print(f"  {cat['site_label']} - {cat['label']} showed a bot check instead of its products; "
+              f"skipped (the bot does not try to get past it).", file=sys.stderr)
+        return {**cat, "blocked": True}, items, had_error, rendered_html
     if not items:
         print(
             f"  0 items parsed for {cat['site_label']} - {cat['label']} - the page markup may "
@@ -2617,12 +2643,23 @@ async def _cmd_generate_async():
             json.dump({"send": False, "items": 0}, f)
         return
 
-    per_site = {}
+    per_site, blocked_pages = {}, {}
     for cat in categories_data:
         per_site[cat["site_label"]] = per_site.get(cat["site_label"], 0) + len(cat["items"])
+        if cat.get("blocked"):
+            blocked_pages[cat["site_label"]] = blocked_pages.get(cat["site_label"], 0) + 1
     empty_sites = [site for site, n in per_site.items() if n == 0]
+    # A shop whose pages showed a bot check blocks the bot; that is not a
+    # shop with no products, so it is named apart (and only once).
+    blocked_sites = [site for site in empty_sites if blocked_pages.get(site)]
+    empty_sites = [site for site in empty_sites if site not in blocked_sites]
+    notes = []
+    if blocked_sites:
+        notes.append(f"Bỏ qua cửa hàng chặn bot (trang kiểm tra bảo mật): {', '.join(blocked_sites)}.")
     if empty_sites:
-        report_status("warning", f"Cửa hàng không có sản phẩm nào: {', '.join(empty_sites)}.")
+        notes.append(f"Cửa hàng không có sản phẩm nào: {', '.join(empty_sites)}.")
+    if notes:
+        report_status("warning", " ".join(notes))
 
     if total_items:
         price_history = load_price_history()
