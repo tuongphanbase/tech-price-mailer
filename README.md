@@ -1,5 +1,7 @@
 # RAM / SSD / Laptop Price Emailer (runs on GitHub Actions, no local computer needed)
 
+Live page: https://tuongphanbase.github.io/tech-price-mailer/
+
 Emails you a digest of current RAM, SSD, and laptop listing prices across
 several Vietnamese retailers (most with Hanoi showrooms), automatically,
 via GitHub's free scheduled-workflow runners.
