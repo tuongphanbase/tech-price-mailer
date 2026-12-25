@@ -62,7 +62,7 @@ jobs:
         # are saved by the generate step; keep them for a week so the
         # parser can be checked against what the site really showed.
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: debug-html
           path: debug-html/
