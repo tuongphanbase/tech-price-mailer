@@ -144,15 +144,12 @@ import csv
 import hashlib
 import io
 import json
+import math
 import os
 import re
-import smtplib
-import ssl
 import sys
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 from html import escape
 from urllib.parse import urljoin
 
@@ -160,6 +157,9 @@ import certifi
 import requests
 import urllib3
 from bs4 import BeautifulSoup
+
+import botchart
+import botkit
 
 if os.environ.get("ALLOW_INSECURE_SSL_FALLBACK", "false").lower() == "true":
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -394,6 +394,11 @@ TREND_MATCH_TOLERANCE_DAYS = {"7 ngày": 3, "1 tháng": 7, "6 tháng": 20, "1 n�
 # forever - a bit past the longest trend window (1 year) is plenty.
 HISTORY_MAX_AGE_DAYS = 400
 SEND_ONLY_ON_CHANGE = os.environ.get("SEND_ONLY_ON_CHANGE", "false").lower() == "true"
+# BIG_DROPS_ONLY=true: the morning summary email (emailer-dashboard) carries the
+# prices, so this bot only emails when an item got at least BIG_DROP_PCT %
+# cheaper than in its last email.
+BIG_DROPS_ONLY = os.environ.get("BIG_DROPS_ONLY", "false").lower() == "true"
+BIG_DROP_PCT = float(os.environ.get("BIG_DROP_PCT") or "10")
 ALLOW_INSECURE_SSL_FALLBACK = os.environ.get("ALLOW_INSECURE_SSL_FALLBACK", "false").lower() == "true"
 MAX_ITEMS_PER_CATEGORY = int(os.environ.get("MAX_ITEMS_PER_CATEGORY") or "24")
 # How long to let a headless-browser page (HACOM/Phong Vu) finish loading +
@@ -428,6 +433,10 @@ PRICE_RE = re.compile(
 # candidacy - otherwise a bare old-price line gets mistaken for the next
 # product's name, paired with that next product's real price.
 BARE_NUMBER_RE = re.compile(r"^\d{1,3}(?:\.\d{3}){1,3}$")
+
+# A text node that is only the currency mark, rendered as its own element
+# next to the digits (HACOM, ThinkPro): "đ" or "₫".
+CURRENCY_ONLY_RE = re.compile(r"^[\u20abđĐ]$")
 
 # Lines that are clearly chrome/navigation/filters, not product names -
 # skip these even if a price happens to follow within lookahead range.
@@ -572,7 +581,9 @@ def extract_vga_specs(name):
 
 
 MAINBOARD_SOCKET_RE = re.compile(r"(LGA\s?\d{3,4}|AM[45]\+?|sTRX\d+|TRX\d+)", re.IGNORECASE)
-MAINBOARD_CHIPSET_RE = re.compile(r"\b([BHXZ]\d{3}[A-Z]?)\b")
+# A covers AMD's entry chipsets (A520, A620AM), which were missing, so
+# boards like "Gigabyte A520M-K V2" had no specs and were dropped.
+MAINBOARD_CHIPSET_RE = re.compile(r"\b([ABHXZ]\d{3}[A-Z]{0,2})\b")
 MAINBOARD_FORM_RE = re.compile(r"(E-?ATX|Micro-?ATX|mATX|Mini-?ITX|ITX|ATX)", re.IGNORECASE)
 
 
@@ -656,10 +667,49 @@ def load_last_hash(path=STATE_FILE):
         return None
 
 
-def save_last_hash(price_hash, path=STATE_FILE):
+def load_state(path=STATE_FILE):
+    """The whole dedup state file as a dict ({} when missing or unreadable)."""
+    try:
+        with open(path) as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
+def save_last_hash(price_hash, path=STATE_FILE, **extra):
+    """Save the price hash, keeping the file's other keys (sent_prices)."""
+    state = load_state(path)
+    state.update(extra)
+    state["hash"] = price_hash
+    state["updated"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w") as f:
-        json.dump({"hash": price_hash, "updated": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}, f)
+        json.dump(state, f)
+
+
+def item_prices(categories_data):
+    """{"gearvn | ram | <url or name>": price} for every item with a price."""
+    prices = {}
+    for cat in categories_data:
+        for it in cat["items"]:
+            if isinstance(it.get("price"), (int, float)) and it["price"] > 0:
+                prices[f"{cat['site']} | {cat['key']} | {it.get('url') or it['name']}"] = it["price"]
+    return prices
+
+
+def big_drops(reference, current, threshold_pct, names=None):
+    """Items at least threshold_pct % cheaper than in reference:
+    [(name, old, new, pct)], biggest drop first."""
+    names = names or {}
+    drops = []
+    for key, new in current.items():
+        old = reference.get(key)
+        if old and new < old:
+            pct = (old - new) / old * 100
+            if pct >= threshold_pct:
+                drops.append((names.get(key, key.split(" | ")[-1]), old, new, pct))
+    return sorted(drops, key=lambda d: -d[3])
 
 
 def hash_data(data):
@@ -711,6 +761,13 @@ def _price_to_int(price_str):
         return None
 
 
+# Raise a shop's number when its page reader starts reporting another kind of
+# price. GEARVN: 2 since the reader takes the sale price; before, it often took
+# the crossed-out one, so a comparison across that change shows a price cut
+# that never happened. Entries saved without "reader" are version 1.
+READER_VERSION = {"gearvn": 2}
+
+
 def update_history_and_get_trends(history, site, cat_key, items, today):
     """
     For each item: look up trend info (% change vs the price point
@@ -722,6 +779,7 @@ def update_history_and_get_trends(history, site, cat_key, items, today):
     nothing.
     """
     today_str = today.isoformat()
+    reader = READER_VERSION.get(site, 1)
     cutoff_str = (today - timedelta(days=HISTORY_MAX_AGE_DAYS)).isoformat()
 
     for item in items:
@@ -739,6 +797,8 @@ def update_history_and_get_trends(history, site, cat_key, items, today):
                 # a point from well outside the window isn't "N days ago".
                 candidates = []
                 for e in entries:
+                    if e.get("reader", 1) != reader:
+                        continue
                     try:
                         diff = abs((date.fromisoformat(e["date"]) - target).days)
                     except ValueError:
@@ -754,33 +814,170 @@ def update_history_and_get_trends(history, site, cat_key, items, today):
 
         if current is not None:
             entries = [e for e in entries if e["date"] != today_str]
-            entries.append({"date": today_str, "price": current})
+            entries.append({"date": today_str, "price": current, **({"reader": reader} if reader > 1 else {})})
             entries = [e for e in entries if e["date"] >= cutoff_str]
             entries.sort(key=lambda e: e["date"])
             history[key] = entries
+
+
+# --- History chart ---
+
+CHART_DAYS = 90
+CHART_DROP_DAYS = 30
+CHART_DROPS = 3         # this many products with the biggest price cut
+CHART_INDEXES = 3       # this many categories; the rest are one line of words
+CHART_MIN_ITEMS = 5     # fewer products than this say nothing about a category
+CHART_MAX_GAP_DAYS = 14  # don't compare with a price older than this
+CHART_MAX_STEP = 2      # a price that doubles or halves overnight is a misread page
+
+
+def _price_steps(entries, start):
+    """[(date, price before, price)] between neighbouring history entries since
+    `start` that can be compared: no long gap, no misread."""
+    steps = []
+    window = [e for e in entries if e["date"] >= start and e["price"]]
+    for before, after in zip(window, window[1:]):
+        gap = (date.fromisoformat(after["date"]) - date.fromisoformat(before["date"])).days
+        if gap <= CHART_MAX_GAP_DAYS and 1 / CHART_MAX_STEP < after["price"] / before["price"] < CHART_MAX_STEP:
+            steps.append((after["date"], before["price"], after["price"]))
+    return steps
+
+
+def category_price_index(histories, today):
+    """[(date, index)] for one category, 100 on the first day of the chart.
+
+    The plain average price would jump whenever a shop adds an expensive
+    laptop. This index instead moves by the average change of the products
+    that have a price on both days, so it only reacts to real price changes.
+    """
+    start = (today - timedelta(days=CHART_DAYS)).isoformat()
+    changes, first_days = {}, []
+    for entries in histories:
+        steps = _price_steps(entries, start)
+        first_days += [e["date"] for e in entries if e["date"] >= start][:1]
+        for day, before, after in steps:
+            changes.setdefault(day, []).append(math.log(after / before))
+    level, points = 100.0, []
+    for day in sorted(changes):
+        if len(changes[day]) < CHART_MIN_ITEMS:
+            continue
+        if not points:
+            points.append((min(d for d in first_days if d < day), level))
+        level *= math.exp(sum(changes[day]) / len(changes[day]))
+        points.append((day, level))
+    return points
+
+
+# Words that only repeat the category, and the spec list in brackets.
+_GENERIC_NAME_RE = re.compile(
+    r"^(?:(?:màn hình|laptop|vga|card màn hình|bo mạch chủ|mainboard|ổ cứng|nguồn(?: máy tính)?|ram|gaming)\s+)+",
+    re.IGNORECASE)
+
+
+def _short_name(name):
+    name = re.sub(r"\s*\(.*$", "", name).strip() or name
+    return _GENERIC_NAME_RE.sub("", name) or name
+
+
+def history_panels(categories_data, history, today):
+    """(panels, note, rest): the products whose price fell the most in
+    CHART_DROP_DAYS days, then the price index of the CHART_INDEXES categories
+    that moved the most; rest are the other categories' panels, named only
+    with their change. Only products in this run's email count."""
+    by_type, drops, seen = {}, [], set()
+    drop_start = (today - timedelta(days=CHART_DROP_DAYS)).isoformat()
+    for cat in categories_data:
+        for item in cat["items"]:
+            key = item_history_key(cat["site"], cat["key"], item)
+            reader = READER_VERSION.get(cat["site"], 1)
+            entries = [e for e in history.get(key, []) if e.get("reader", 1) == reader]
+            if key in seen or not entries:
+                continue
+            seen.add(key)
+            by_type.setdefault(cat["key"], []).append(entries)
+            window = [e for e in entries if e["date"] >= drop_start]
+            # Every step must be comparable, or the cut may not be real.
+            if len(window) < 2 or len(_price_steps(entries, drop_start)) != len(window) - 1:
+                continue
+            panel = botchart.panel(_short_name(item["name"]), [(e["date"], e["price"]) for e in window],
+                                   unit="đ", days=CHART_DROP_DAYS, today=today, step=True, good="down",
+                                   detail=re.sub(r"\s*\(.*$", "", cat["site_label"]))
+            if panel and panel["pct"] and panel["pct"] < 0:
+                drops.append(panel)
+    panels = []
+    for key in [t for t in TYPE_ORDER if t in by_type] + [t for t in by_type if t not in TYPE_ORDER]:
+        label = TYPE_META.get(key, (key.title(), ""))[0].split(" - ")[0]
+        panels.append(botchart.panel(label, category_price_index(by_type[key], today),
+                                     decimals=1, days=CHART_DAYS, today=today, good="down"))
+    drops = sorted(drops, key=lambda p: p["pct"])[:CHART_DROPS]
+    panels = botchart.enough(panels)
+    top = sorted(panels, key=lambda p: abs(p["pct"] or 0), reverse=True)[:CHART_INDEXES]
+    rest = [p for p in panels if p not in top]
+    for p in top:
+        p["title"] = f"Mức giá {p['title']}"
+    note = []
+    if drops:
+        note.append(f"{len(drops)} món giảm giá nhiều nhất trong {CHART_DROP_DAYS} ngày.")
+    if top:
+        note.append("Mức giá là giá chung của cả nhóm hàng, ngày đầu là 100.")
+    return drops + top, " ".join(note), rest
+
+
+def history_chart(categories_data, history, today):
+    """history_panels() as botchart.email_chart()'s {"png", "html", "text"},
+    with the other categories' changes in one line under it."""
+    panels, note, rest = history_panels(categories_data, history, today)
+    chart = botchart.email_chart("pricechart", panels, note=note)
+    if rest:
+        line = f"Các nhóm khác, trong {CHART_DAYS} ngày: {botchart.brief(rest)}."
+        chart["html"] += f'<p style="margin:6px 0 0;font-size:13px;line-height:1.5;">{escape(line)}</p>'
+        chart["text"].append(line)
+    return chart
+
+
+CHART_PAGE_FILE = os.path.join("docs", "chart.json")  # the dashboard page's "Những ngày qua"
+
+
+def save_page_chart(categories_data, history, today):
+    """The email's chart panels for docs/index.html, on every run with prices
+    (not only when an email goes out). Written only when it changes."""
+    try:
+        panels, note, rest = history_panels(categories_data, history, today)
+        if rest:
+            note = f"{note} Các nhóm khác, trong {CHART_DAYS} ngày: {botchart.brief(rest)}.".strip()
+        botchart.save_page(CHART_PAGE_FILE, panels, note=note)
+    except Exception as e:  # the page must never stop the bot
+        print(f"Could not update {CHART_PAGE_FILE}: {e}", file=sys.stderr)
 
 
 def fetch_page(url):
     """GET a page, verifying TLS against certifi's CA bundle explicitly
     (see gold-price-emailer's fetch_page for why). ALLOW_INSECURE_SSL_FALLBACK
     is an explicit opt-in last resort if that still fails."""
+    return botkit.http_get(
+        url, headers=HEADERS, timeout=15,
+        verify=certifi.where(), insecure_fallback=ALLOW_INSECURE_SSL_FALLBACK,
+    ).text
+
+
+# Text of the automatic "checking your browser" interstitials seen on
+# these sites (Cloudflare's English one, Phong Vu's "Xác minh bảo mật",
+# HACOM's "Chờ một chút... Kiểm tra bảo mật / Đang kiểm tra kết nối").
+# Kept as a JS regex literal because it is evaluated inside the page.
+CHALLENGE_TEXT_JS_RE = (
+    "/xác minh bảo mật|kiểm tra bảo mật|đang kiểm tra kết nối|"
+    "checking your browser|just a moment|ray id/i"
+)
+CHALLENGE_WAIT_MS = int(os.environ.get("CHALLENGE_WAIT_MS") or "30000")
+
+
+async def _page_shows_challenge(page):
     try:
-        resp = requests.get(url, headers=HEADERS, timeout=15, verify=certifi.where())
-        resp.raise_for_status()
-        return resp.text
-    except requests.exceptions.SSLError as e:
-        print(f" TLS verification failed with certifi's CA bundle: {e}", file=sys.stderr)
-        if not ALLOW_INSECURE_SSL_FALLBACK:
-            print(
-                " Set ALLOW_INSECURE_SSL_FALLBACK=true to retry without verification "
-                "as a last resort.",
-                file=sys.stderr,
-            )
-            raise
-        print(" ALLOW_INSECURE_SSL_FALLBACK=true - retrying with TLS verification disabled.", file=sys.stderr)
-        resp = requests.get(url, headers=HEADERS, timeout=15, verify=False)
-        resp.raise_for_status()
-        return resp.text
+        return await page.evaluate(
+            f"() => {CHALLENGE_TEXT_JS_RE}.test(document.body ? document.body.innerText : '')"
+        )
+    except Exception:
+        return False
 
 
 async def fetch_rendered_page(url, browser=None, timeout_ms=BROWSER_TIMEOUT_MS):
@@ -841,47 +1038,54 @@ async def fetch_rendered_page(url, browser=None, timeout_ms=BROWSER_TIMEOUT_MS):
             except PlaywrightTimeoutError:
                 pass
 
-            # Some sites (Phong Vu) sit behind a Cloudflare JS challenge:
-            # an interstitial "verifying you're not a bot" page that
-            # auto-resolves after a few seconds and then redirects to the
-            # real page. A real headless browser generally passes this
-            # automatic check fine - the wait above just often lands
-            # *during* that interstitial, before its redirect has fired.
-            # Detect that case and wait specifically for it to clear,
-            # rather than reading the interstitial itself.
-            try:
-                is_still_challenge = await page.evaluate(
-                    "() => /xác minh bảo mật|checking your browser|just a moment|ray id/i"
-                    ".test(document.body.innerText)"
-                )
-            except Exception:
-                is_still_challenge = False
-            if is_still_challenge:
-                for _ in range(3):
+            # Some sites sit behind an automatic "checking your browser"
+            # interstitial that resolves by itself after a few seconds and
+            # then redirects to (or reloads) the real page: Phong Vu's
+            # Cloudflare check, and since about 2026-12-12 HACOM's own
+            # "Chờ một chút... Kiểm tra bảo mật ... Đang chờ hacom.vn phản
+            # hồi" page. The waits above often land *during* that page, and
+            # HACOM's wording ("Kiểm tra bảo mật", not "Xác minh bảo mật")
+            # wasn't recognised before, so every HACOM category was parsed
+            # from the interstitial itself and came back with 0 items.
+            # Wait for the interstitial text to go away on its own (this
+            # never clicks anything on the check), and reload once if it
+            # is still there, since HACOM's page says it may need that.
+            if await _page_shows_challenge(page):
+                for attempt in range(2):
                     try:
-                        await page.wait_for_load_state("networkidle", timeout=8000)
+                        await page.wait_for_function(
+                            f"() => !{CHALLENGE_TEXT_JS_RE}.test(document.body.innerText)",
+                            timeout=CHALLENGE_WAIT_MS,
+                        )
                     except PlaywrightTimeoutError:
                         pass
-                    try:
-                        still_there = await page.evaluate(
-                            "() => /xác minh bảo mật|checking your browser|just a moment|ray id/i"
-                            ".test(document.body.innerText)"
-                        )
                     except Exception:
-                        still_there = False
-                    if not still_there:
+                        # The redirect itself can destroy the execution
+                        # context mid-wait - just re-check below.
+                        await page.wait_for_timeout(2000)
+                    if not await _page_shows_challenge(page):
                         break
+                    if attempt == 0:
+                        try:
+                            await page.reload(wait_until="domcontentloaded", timeout=timeout_ms)
+                        except Exception:
+                            pass
+                try:
+                    await page.wait_for_load_state("domcontentloaded", timeout=10000)
+                except Exception:
+                    pass
 
             # Extra belt-and-suspenders wait: give the page a few more
-            # seconds if a currency marker hasn't shown up multiple times
-            # yet (i.e. the product grid specifically, not just page
-            # chrome). Checks both currency marks used across these sites -
-            # the "₫" symbol (MemoryZone/HACOM) and the plain "đ" letter
-            # (Phong Vu) - missing either one here was a real past bug.
+            # seconds until several *price-shaped* numbers ("2.089.000 ₫"
+            # or a bare "2.089.000" next to a separate "đ" element) are on
+            # the page, i.e. the product grid specifically, not just page
+            # chrome. This used to count bare "₫/đ" characters, which a
+            # Vietnamese-language interstitial ("Đang", "đó") satisfies on
+            # its own, so it returned instantly on HACOM's check page.
             try:
                 await page.wait_for_function(
-                    "(document.body.innerText.match(/[\u20abđĐ]/g) || []).length > 5",
-                    timeout=10000,
+                    "(document.body.innerText.match(/\\d{1,3}(?:\\.\\d{3}){2,}/g) || []).length > 3",
+                    timeout=15000,
                 )
             except PlaywrightTimeoutError:
                 pass
@@ -1127,14 +1331,23 @@ def parse_listing(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""):
         j, prices = match
         price = prices[0]
         old_price = prices[1] if len(prices) > 1 and prices[1] != prices[0] else None
-        if old_price is None and j + 1 < len(lines):
+        if old_price is None:
             # The crossed-out original price is sometimes its own text node
-            # with no currency mark at all (e.g. "26.999.000" on its own
-            # line right after "29.999.000 ₫") rather than appearing
-            # alongside the sale price on the same line.
-            bare = BARE_NUMBER_RE.match(lines[j + 1])
-            if bare and lines[j + 1] != price:
-                old_price = lines[j + 1]
+            # (e.g. "26.999.000" on its own line right after "29.999.000 ₫"),
+            # and on HACOM it comes after a lone "đ" element and a SKU chip
+            # ("2.089.000", "đ", "Mã: RAKT0273", "2.999.000đ"). Skip over
+            # those, but stop at the first other line so the next product's
+            # price is never taken as this one's old price.
+            for k in range(j + 1, min(j + 4, len(lines))):
+                line_k = lines[k]
+                if CURRENCY_ONLY_RE.match(line_k) or JUNK_NAME_RE.match(line_k):
+                    continue
+                found = PRICE_RE.findall(line_k) or (
+                    [line_k] if BARE_NUMBER_RE.match(line_k) else []
+                )
+                if found and found[0] != price:
+                    old_price = found[0]
+                break
         seen.add(name)
         items.append(
             {
@@ -1148,6 +1361,195 @@ def parse_listing(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""):
         i = j + 1
 
     return items
+
+
+def _format_vnd(value):
+    """1650000 / "1650000.0" / "1.650.000" -> "1.650.000", or None."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if BARE_NUMBER_RE.match(text):
+        return text
+    try:
+        number = int(round(float(text.replace(",", ""))))
+    except ValueError:
+        return None
+    if number < 10000:  # not a VND product price
+        return None
+    return f"{number:,}".replace(",", ".")
+
+
+def _iter_jsonld_products(data):
+    """Yields schema.org Product dicts from a JSON-LD value, looking inside
+    lists, @graph and ItemList.itemListElement[].item."""
+    if isinstance(data, list):
+        for entry in data:
+            yield from _iter_jsonld_products(entry)
+        return
+    if not isinstance(data, dict):
+        return
+    types = data.get("@type")
+    types = types if isinstance(types, list) else [types]
+    if "Product" in types:
+        yield data
+    for key in ("@graph", "itemListElement"):
+        if key in data:
+            yield from _iter_jsonld_products(data[key])
+    if "item" in data:
+        yield from _iter_jsonld_products(data["item"])
+
+
+def parse_product_cards(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""):
+    """Reads product cards marked with data-slot="product-card-content"
+    (GEARVN's catalog since its 2026 redesign): one <a href> per product,
+    holding the image, a <p> title, a row of spec chips
+    (data-slot="product-specs") and the price block.
+
+    parse_listing() loses most of these cards: spec chips such as
+    "Sata 3 (3.5inch)" sit between the title and the price, so the title
+    is given up before a price is reached (HDD and PSU came back with 1
+    item of 11 and 20). The price block also lists the crossed-out price
+    first ("5.890.000đ -3% 5.690.000đ"), so the one card that did parse
+    reported the old price. Here the price paid is the lowest amount in
+    the price block and the old price the highest.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    items, seen = [], set()
+    for content in soup.select('[data-slot="product-card-content"]'):
+        link = content.find_parent("a", href=True) or content.find("a", href=True)
+        card = link or content
+        name = ""
+        for el in content.find_all(["p", "h3", "h2", "h4"]):
+            if el.find_parent(attrs={"data-slot": "product-specs"}):
+                continue
+            text = norm(el.get_text(" "))
+            if len(text) >= 5 and not PRICE_RE.search(text):
+                name = text
+                break
+        if not name:
+            img = card.find("img", alt=True)
+            name = norm(img["alt"]) if img else ""
+        price_texts = []
+        for node in content.find_all(string=PRICE_RE):
+            if node.find_parent(attrs={"data-slot": re.compile("product-(specs|promotion)")}):
+                continue
+            price_texts.extend(PRICE_RE.findall(str(node)))
+        amounts = [(_price_to_int(p), p) for p in price_texts]
+        amounts = [(n, p) for n, p in amounts if n]
+        if not name or not amounts:
+            continue
+        top = max(n for n, _ in amounts)
+        amounts = [(n, p) for n, p in amounts if n >= 0.4 * top]  # gifts, instalments
+        low = min(amounts)
+        high = max(amounts)
+        url = urljoin(base_url, link["href"]) if link else None
+        key = url or name
+        if key in seen:
+            continue
+        seen.add(key)
+        img = card.find("img")
+        items.append({
+            "name": name,
+            "price": low[1],
+            "old_price": high[1] if high[0] > low[0] else None,
+            "image_url": _best_img_src(img, base_url) if img else None,
+            "product_url": url,
+        })
+        if len(items) >= max_items:
+            break
+    return items
+
+
+def parse_structured_listing(html, max_items=MAX_ITEMS_PER_CATEGORY, base_url=""):
+    """Reads products from the structured data a page may carry for search
+    engines (JSON-LD <script type="application/ld+json"> and schema.org
+    microdata), as [{name, price, old_price, image_url, product_url}].
+
+    Used alongside parse_listing() (see fetch_category): where a store
+    publishes this data, it names every product and price exactly, which
+    the text heuristic can miss when a card puts spec chips, badges or an
+    out-of-stock note between the name and the price. Returns [] for a
+    page without such data, so it never makes a category worse.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    items, seen = [], set()
+
+    def add(name, price, url, image=None, old_price=None):
+        name = norm(name or "")
+        price = _format_vnd(price)
+        if not name or not price or not (5 <= len(name) <= 200):
+            return
+        url = urljoin(base_url, url) if url else None
+        key = url or name
+        if key in seen:
+            return
+        seen.add(key)
+        if isinstance(image, list):
+            image = image[0] if image else None
+        if isinstance(image, dict):
+            image = image.get("url")
+        old = _format_vnd(old_price)
+        items.append({
+            "name": name,
+            "price": price,
+            "old_price": old if old and old != price else None,
+            "image_url": urljoin(base_url, image) if isinstance(image, str) and image else None,
+            "product_url": url,
+        })
+
+    for script in soup.find_all("script", type=re.compile(r"ld\+json", re.I)):
+        try:
+            data = json.loads(script.string or script.get_text() or "")
+        except (ValueError, TypeError):
+            continue
+        for product in _iter_jsonld_products(data):
+            offers = product.get("offers") or {}
+            if isinstance(offers, list):
+                offers = offers[0] if offers else {}
+            price = offers.get("price") or offers.get("lowPrice")
+            add(product.get("name"), price, product.get("url") or offers.get("url"),
+                product.get("image"), offers.get("highPrice"))
+
+    for scope in soup.find_all(attrs={"itemtype": re.compile(r"schema\.org/Product", re.I)}):
+        name_tag = scope.find(attrs={"itemprop": "name"})
+        price_tag = scope.find(attrs={"itemprop": re.compile(r"^(price|lowPrice)$")})
+        if not name_tag or not price_tag:
+            continue
+        name = name_tag.get("content") or name_tag.get_text(" ")
+        price = price_tag.get("content") or price_tag.get_text(" ")
+        price = re.sub(r"[^\d.,]", "", price).replace(".", "").replace(",", "")
+        url_tag = scope.find(attrs={"itemprop": "url"})
+        url = (url_tag.get("href") or url_tag.get("content")) if url_tag else None
+        if not url:
+            link = scope.find("a", href=True)
+            url = link["href"] if link else None
+        img_tag = scope.find(attrs={"itemprop": "image"})
+        image = (img_tag.get("src") or img_tag.get("content")) if img_tag else None
+        add(name, price, url, image)
+
+    return items[:max_items]
+
+
+# Words of a bot-check page shown in place of the real one ("Kiểm tra bảo
+# mật ... HACOM cần xác nhận bạn là người dùng thật", seen on every HACOM
+# page since 21/12/2026). Such a page means the shop blocks automated
+# visitors: the bot skips that shop and says so, and does nothing to get
+# past the check.
+BOT_CHECK_PHRASES = (
+    "kiểm tra bảo mật", "người dùng thật", "just a moment", "checking your browser",
+    "verify you are human", "are you human", "captcha",
+)
+
+
+def is_bot_check_page(html):
+    """True when html is a "prove you are human" page, not a product list."""
+    if not html:
+        return False
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(["script", "style", "noscript", "template"]):
+        tag.decompose()
+    text = norm(soup.get_text(" ")).lower()[:3000]
+    return any(phrase in text for phrase in BOT_CHECK_PHRASES)
 
 
 def diagnose_empty_render(html):
@@ -1171,7 +1573,7 @@ def diagnose_empty_render(html):
         for term in (
             "captcha", "cloudflare", "just a moment", "checking your browser",
             "are you human", "access denied", "403 forbidden", "verify you are",
-            "bạn không phải", "xác minh", "vui lòng chờ",
+            "bạn không phải", "xác minh", "vui lòng chờ", "kiểm tra bảo mật",
         )
         if term in body_text.lower()
     ]
@@ -1202,6 +1604,19 @@ async def fetch_category(key, url, max_items=MAX_ITEMS_PER_CATEGORY, needs_brows
     # truncate to what was actually asked for.
     raw_cap = max_items * 4 if extractor else max_items
     items = parse_listing(html, max_items=raw_cap, base_url=url)
+    cards = parse_product_cards(html, max_items=raw_cap, base_url=url)
+    if cards and len(cards) >= len(items):
+        # Same or more products, with the price paid rather than the
+        # crossed-out one (see parse_product_cards).
+        if len(cards) > len(items):
+            print(f"  Using the page's product cards ({len(cards)} items) "
+                  f"instead of the text parse ({len(items)} items).")
+        items = cards
+    structured = parse_structured_listing(html, max_items=raw_cap, base_url=url)
+    if len(structured) > len(items):
+        print(f"  Using the page's structured product data ({len(structured)} items) "
+              f"instead of the text parse ({len(items)} items).")
+        items = structured
     if extractor:
         extract_fn, _ = extractor
         for item in items:
@@ -1275,9 +1690,9 @@ def _trend_html(item):
         if pct is None:
             parts.append(f"<span style='color:#C9CDD3;'>{label_html}&nbsp;—</span>")
         elif pct > 0:
-            parts.append(f"<span style='color:#C6362B;'>{label_html}&nbsp;▲{pct:g}%</span>")
+            parts.append(f"<span style='color:#C6362B;'>{label_html}&nbsp;▲{f'{pct:g}'.replace('.', ',')}%</span>")
         elif pct < 0:
-            parts.append(f"<span style='color:#1A7F4B;'>{label_html}&nbsp;▼{abs(pct):g}%</span>")
+            parts.append(f"<span style='color:#1A7F4B;'>{label_html}&nbsp;▼{f'{abs(pct):g}'.replace('.', ',')}%</span>")
         else:
             parts.append(f"<span style='color:#6E7581;'>{label_html}&nbsp;•0%</span>")
     return (
@@ -1408,9 +1823,9 @@ def _fold_html(fold_id, header_html, content_html, outer_style="", label_style="
 
 
 def _render_offer_cards(cat, color, columns=4):
-    """The source line + a card-grid (built from nested tables, not
-    flexbox/CSS grid, so it degrades safely in Outlook and other
-    less-capable email clients) for one (retailer, category) pairing -
+    """The source line + a card-grid (inline blocks, not flexbox/CSS grid,
+    which many email clients drop; Outlook on Windows stacks the cards) for
+    one (retailer, category) pairing -
     i.e. one retailer's offers within a type section."""
     spec_cols = SPEC_EXTRACTORS.get(cat["key"], (None, []))[1]
     if not cat["items"]:
@@ -1431,23 +1846,13 @@ def _render_offer_cards(cat, color, columns=4):
             _card_html(item, spec_cols, cat["url"], thumb_size=thumb_size, padding=padding, name_size=name_size)
             for item in cat["items"]
         ]
-        # Pad to a full row so the last row doesn't stretch lopsidedly -
-        # an empty cell holds the column width instead.
-        while len(cards) % columns != 0:
-            cards.append("")
-        grid_rows = []
-        for i in range(0, len(cards), columns):
-            cells = "".join(
-                f"<td width='{100 // columns}%' style='padding:5px;vertical-align:top;'>{card}</td>"
-                for card in cards[i : i + columns]
-            )
-            grid_rows.append(f"<tr>{cells}</tr>")
-        body = (
-            "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' "
-            "style='border-collapse:collapse;table-layout:fixed;'>"
-            + "".join(grid_rows)
-            + "</table>"
-        )
+        # Inline blocks rather than table cells, so the cards wrap: `columns` per
+        # row on a computer (636 px inside the 680 px email), two on a phone.
+        body = "<div style='font-size:0;'>" + "".join(
+            f"<div style='display:inline-block;width:{636 // columns}px;max-width:100%;vertical-align:top;'>"
+            f"<div style='padding:4px;font-size:{name_size}px;'>{card}</div></div>"
+            for card in cards
+        ) + "</div>"
     header_html = (
         # Retailer names stay dark text; colour is kept for prices and trends.
         f"<span style='font-size:13px;font-weight:600;color:#1D2129;'>{escape(cat['site_label'])}</span>"
@@ -1566,6 +1971,8 @@ _PRICE_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
     </div>
     <a class="btn" href="__REPO_URL__">Mã nguồn</a>
   </div>
+
+  <section id="history" hidden></section>
 
   <div class="tabs" id="tabs"></div>
   <div class="kpis" id="kpis"></div>
@@ -1789,6 +2196,8 @@ document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (
 
 render();
 </script>
+<script src="../emailer-dashboard/botchart.js"></script>
+<script>if(window.BotChart) BotChart.mount(document.getElementById('history'), {repo: 'tech-price-mailer'});</script>
 </body>
 </html>
 """
@@ -1862,7 +2271,7 @@ def generate_price_dashboard(categories_data, price_history, timestamp):
     return "docs/index.html"
 
 
-def build_html(categories_data, timestamp):
+def build_html(categories_data, timestamp, chart=None):
     # Assign each retailer a stable color, in the order it first appears,
     # regardless of how sections get grouped below.
     site_colors = {}
@@ -1912,6 +2321,12 @@ def build_html(categories_data, timestamp):
             f"Xem bảng giá tương tác (lọc, tìm kiếm, biểu đồ theo sản phẩm)</a></div>"
         )
 
+    chart_row = (
+        "<tr><td style='padding:16px 20px;border-bottom:1px solid #E2E4E8;'>"
+        "<div style='font-size:16px;font-weight:600;color:#1D2129;margin-bottom:10px;'>Biểu đồ thay đổi giá</div>"
+        f"{chart['html']}</td></tr>" if chart else ""
+    )
+
     return f"""\
 <html>
 <head>
@@ -1924,14 +2339,15 @@ def build_html(categories_data, timestamp):
 </style>
 </head>
 <body style="margin:0;padding:0;background:#F4F5F7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;color:#1D2129;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F5F7;padding:24px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background:#F4F5F7;padding:24px 0;">
 <tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px;background:#ffffff;border:1px solid #E2E4E8;border-radius:8px;overflow:hidden;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;max-width:680px;text-align:left;background:#ffffff;border:1px solid #E2E4E8;border-radius:8px;overflow:hidden;">
 <tr><td style="padding:18px 20px 16px;border-bottom:1px solid #E2E4E8;">
 <div style="font-size:20px;font-weight:600;line-height:1.3;color:#1D2129;">Bảng giá RAM · SSD · Laptop</div>
 <div style="font-size:13px;color:#596170;margin-top:2px;">Cập nhật {escape(timestamp)}</div>
 {dashboard_link_html}
 </td></tr>
+{chart_row}
 {''.join(type_blocks)}
 <tr><td style="padding:16px 20px;background:#F7F8FA;border-top:1px solid #E2E4E8;">
 <div style="font-size:12px;color:#6E7581;line-height:1.6;">
@@ -1949,8 +2365,10 @@ lòng kiểm tra lại giá trên website trước khi đặt hàng.
 </html>"""
 
 
-def build_plain_text(categories_data, timestamp):
+def build_plain_text(categories_data, timestamp, chart=None):
     lines = [f"Gia RAM/SSD/Laptop - cap nhat {timestamp}", ""]
+    if chart:
+        lines += ["== Bieu do thay doi gia =="] + chart["text"] + [""]
 
     types_present = []
     by_type = {}
@@ -2073,6 +2491,10 @@ async def _fetch_one_category(cat, browser, semaphore):
         had_error = True
         items = []
     print(f"  Parsed {len(items)} item(s).")
+    if not items and is_bot_check_page(rendered_html):
+        print(f"  {cat['site_label']} - {cat['label']} showed a bot check instead of its products; "
+              f"skipped (the bot does not try to get past it).", file=sys.stderr)
+        return {**cat, "blocked": True}, items, had_error, rendered_html
     if not items:
         print(
             f"  0 items parsed for {cat['site_label']} - {cat['label']} - the page markup may "
@@ -2081,7 +2503,79 @@ async def _fetch_one_category(cat, browser, semaphore):
         )
         if cat.get("needs_browser") and rendered_html:
             print(diagnose_empty_render(rendered_html), file=sys.stderr)
-    return cat, items, had_error
+    return cat, items, had_error, rendered_html
+
+
+# A category that parses fewer items than this is reported as short in the
+# run summary, and its page HTML is kept for checking parse_listing()
+# against (see report_category_counts).
+UNDERFILLED_THRESHOLD = int(os.environ.get("UNDERFILLED_THRESHOLD") or str(MAX_ITEMS_PER_CATEGORY // 2))
+DEBUG_HTML_DIR = os.environ.get("DEBUG_HTML_DIR", "debug-html")
+
+
+def _safe_filename(text):
+    return re.sub(r"[^A-Za-z0-9_-]+", "-", text).strip("-") or "page"
+
+
+def report_category_counts(results, summary_path=None, debug_dir=DEBUG_HTML_DIR,
+                           threshold=UNDERFILLED_THRESHOLD):
+    """Shows how many items each retailer/category returned, so a short
+    category is visible instead of quietly missing from the email.
+
+    - Prints one line per category and, on GitHub Actions, writes the
+      same table to the job summary (GITHUB_STEP_SUMMARY).
+    - Saves the page HTML of every category under `threshold` items to
+      `debug_dir`, which the workflow uploads as a run artifact. The dev
+      environment can't open these retailers' pages, so this is the only
+      way to see what a short page really contained (a bot check, a
+      changed card layout, or a category that is simply small).
+
+    Returns the list of (site_label, label, count) rows that were short.
+    """
+    rows = []
+    short = []
+    for cat, items, had_error, html in results:
+        count = len(items)
+        note = "error" if had_error else ("short" if count < threshold else "")
+        rows.append((cat["site_label"], cat["label"], count, note))
+        if count < threshold:
+            short.append((cat["site_label"], cat["label"], count))
+            if debug_dir and html:
+                os.makedirs(debug_dir, exist_ok=True)
+                name = _safe_filename(f"{cat['site']}-{cat['key']}") + ".html"
+                with open(os.path.join(debug_dir, name), "w", encoding="utf-8") as f:
+                    f.write(f"<!-- source: {cat['url']} | parsed items: {count} -->\n")
+                    f.write(html)
+
+    print("Items per retailer/category:")
+    for site_label, label, count, note in rows:
+        print(f"  {site_label} - {label}: {count}{' (' + note + ')' if note else ''}")
+
+    summary_path = summary_path or os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        lines = [
+            "### Items per retailer/category",
+            "",
+            f"Categories under {threshold} items are marked; their page HTML is in the "
+            f"`{debug_dir}` artifact of this run.",
+            "",
+            "| Retailer | Category | Items | Note |",
+            "|---|---|---:|---|",
+        ]
+        lines += [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in rows]
+        with open(summary_path, "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+    return short
+
+
+def report_status(level, message):
+    """
+    Leave a note for the emailer dashboard: a GitHub Actions annotation
+    titled "bot-status". Use "error" when no item came back and no email
+    was sent, "warning" when a whole retailer came back empty.
+    """
+    text = " ".join(str(message).split()).replace("%", "%25")
+    print(f"::{level} title=bot-status::{text}", flush=True)
 
 
 async def _cmd_generate_async():
@@ -2128,17 +2622,44 @@ async def _cmd_generate_async():
         if playwright_ctx is not None:
             await playwright_ctx.stop()
 
+    report_category_counts(results)
+
     categories_data = []
     total_items = 0
     had_fetch_error = False
-    for cat, items, had_error in results:
+    for cat, items, had_error, _html in results:
         categories_data.append({**cat, "items": items})
         total_items += len(items)
         had_fetch_error = had_fetch_error or had_error
 
     if total_items == 0 and had_fetch_error:
         print("All categories failed to fetch. Aborting without sending.", file=sys.stderr)
+        report_status("error", "Mọi cửa hàng đều lỗi khi tải trang, không gửi email.")
         sys.exit(1)
+    if total_items == 0:
+        print("Every category parsed 0 items. Not sending an empty email.", file=sys.stderr)
+        report_status("error", "Không đọc được sản phẩm nào (0 món), không gửi email.")
+        with open(os.path.join(EMAIL_DIR, "meta.json"), "w") as f:
+            json.dump({"send": False, "items": 0}, f)
+        return
+
+    per_site, blocked_pages = {}, {}
+    for cat in categories_data:
+        per_site[cat["site_label"]] = per_site.get(cat["site_label"], 0) + len(cat["items"])
+        if cat.get("blocked"):
+            blocked_pages[cat["site_label"]] = blocked_pages.get(cat["site_label"], 0) + 1
+    empty_sites = [site for site, n in per_site.items() if n == 0]
+    # A shop whose pages showed a bot check blocks the bot; that is not a
+    # shop with no products, so it is named apart (and only once).
+    blocked_sites = [site for site in empty_sites if blocked_pages.get(site)]
+    empty_sites = [site for site in empty_sites if site not in blocked_sites]
+    notes = []
+    if blocked_sites:
+        notes.append(f"Bỏ qua cửa hàng chặn bot (trang kiểm tra bảo mật): {', '.join(blocked_sites)}.")
+    if empty_sites:
+        notes.append(f"Cửa hàng không có sản phẩm nào: {', '.join(empty_sites)}.")
+    if notes:
+        report_status("warning", " ".join(notes))
 
     if total_items:
         price_history = load_price_history()
@@ -2155,6 +2676,7 @@ async def _cmd_generate_async():
             f.write(build_history_csv(categories_data))
 
         generate_price_dashboard(categories_data, price_history, resolve_timestamp()[1])
+        save_page_chart(categories_data, price_history, resolve_timestamp()[0].date())
 
     price_hash = hash_data(
         [
@@ -2179,8 +2701,37 @@ async def _cmd_generate_async():
 
     now, timestamp = resolve_timestamp()
     subject = f"Gia RAM/SSD/Laptop - {now.strftime('%d/%m/%Y %H:%M')}"
-    html_body = build_html(categories_data, timestamp)
-    text_body = build_plain_text(categories_data, timestamp)
+    sent_prices = None
+    if BIG_DROPS_ONLY:
+        current = item_prices(categories_data)
+        reference = load_state().get("sent_prices")
+        # Items missing this run keep their last emailed price.
+        sent_prices = {**(reference or {}), **current}
+        if not reference:
+            print("No prices from a previous email yet: saving these as the reference, no email.")
+            save_last_hash(price_hash, sent_prices=sent_prices)
+            with open(os.path.join(EMAIL_DIR, "meta.json"), "w") as f:
+                json.dump({"send": False}, f)
+            return
+        names = {f"{c['site']} | {c['key']} | {it.get('url') or it['name']}": f"{it['name']} ({c['site_label']})"
+                 for c in categories_data for it in c["items"]}
+        drops = big_drops(reference, current, BIG_DROP_PCT, names)
+        if not drops:
+            print(f"No item is {BIG_DROP_PCT:g}% or more cheaper than in the last email - "
+                  "the morning summary email carries today's prices, so no email.")
+            save_last_hash(price_hash)
+            with open(os.path.join(EMAIL_DIR, "meta.json"), "w") as f:
+                json.dump({"send": False}, f)
+            return
+        for name, old, new, pct in drops[:20]:
+            print(f"  big drop: {name} {old:,} -> {new:,} (-{pct:.0f}%)")
+        subject = f"Gia RAM/SSD/Laptop: {len(drops)} mon giam tu {BIG_DROP_PCT:g}% - {now.strftime('%d/%m/%Y %H:%M')}"
+    chart = history_chart(categories_data, price_history, now.date())
+    if chart["png"]:
+        with open(os.path.join(EMAIL_DIR, "chart.png"), "wb") as f:
+            f.write(chart["png"])
+    html_body = build_html(categories_data, timestamp, chart)
+    text_body = build_plain_text(categories_data, timestamp, chart)
 
     with open(os.path.join(EMAIL_DIR, "subject.txt"), "w") as f:
         f.write(subject)
@@ -2191,7 +2742,10 @@ async def _cmd_generate_async():
     with open(os.path.join(EMAIL_DIR, "meta.json"), "w") as f:
         json.dump({"send": True, "items": total_items}, f)
 
-    save_last_hash(price_hash)
+    if sent_prices is not None:
+        save_last_hash(price_hash, sent_prices=sent_prices)
+    else:
+        save_last_hash(price_hash)
     print(f"Generated email ({total_items} item(s) total across {len(set(c['site'] for c in categories_data))} retailer(s)). Saved to ./{EMAIL_DIR}/")
 
 
@@ -2200,18 +2754,8 @@ def cmd_generate():
 
 
 def cmd_send():
-    sender = os.environ.get("GMAIL_ADDRESS")
-    app_password = os.environ.get("GMAIL_APP_PASSWORD")
-    recipient = os.environ.get("TECH_RECIPIENT")
-
-    missing = [name for name, val in [
-        ("GMAIL_ADDRESS", sender),
-        ("GMAIL_APP_PASSWORD", app_password),
-        ("TECH_RECIPIENT", recipient),
-    ] if not val]
-    if missing:
-        print(f"Missing required environment variables: {', '.join(missing)}", file=sys.stderr)
-        sys.exit(1)
+    sender, app_password, recipient = botkit.require_env(
+        "GMAIL_ADDRESS", "GMAIL_APP_PASSWORD", "TECH_RECIPIENT")
 
     meta_path = os.path.join(EMAIL_DIR, "meta.json")
     if not os.path.exists(meta_path):
@@ -2224,24 +2768,15 @@ def cmd_send():
         print("Nothing to send this run (unchanged prices, or generate found no items).")
         return
 
-    with open(os.path.join(EMAIL_DIR, "subject.txt")) as f:
-        subject = f.read()
-    with open(os.path.join(EMAIL_DIR, "body.html")) as f:
-        html_body = f.read()
-    with open(os.path.join(EMAIL_DIR, "body.txt")) as f:
-        text_body = f.read()
-
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
-    msg["From"] = sender
-    msg["To"] = recipient
-    msg.attach(MIMEText(text_body, "plain"))
-    msg.attach(MIMEText(html_body, "html"))
-
-    context = ssl.create_default_context()
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context) as server:
-        server.login(sender, app_password)
-        server.send_message(msg)
+    draft = botkit.read_draft(EMAIL_DIR)
+    images = []
+    chart_path = os.path.join(EMAIL_DIR, "chart.png")  # EMAIL_DIR is emptied by every generate
+    if os.path.exists(chart_path):
+        with open(chart_path, "rb") as f:
+            images.append(("pricechart", f.read(), "bieu-do.png"))
+    msg = botkit.build_email(draft["subject"], sender, recipient, draft["text"], draft["html"],
+                             inline_images=images)
+    botkit.send_email(msg, sender, app_password)
 
     print(f"Sent to {recipient}!")
 

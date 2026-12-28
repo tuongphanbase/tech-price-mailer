@@ -1,0 +1,171 @@
+{
+ "captured_at": "2026-12-21T09:58:48Z",
+ "checks": {
+  "anphat laptop": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://www.anphatpc.com.vn/may-tinh-xach-tay-laptop.html"
+   ],
+   "seconds": 16.2,
+   "status": "answered"
+  },
+  "anphat ssd": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://www.anphatpc.com.vn/o-cung-hdd-ssd_dm1314.html"
+   ],
+   "seconds": 14.9,
+   "status": "answered"
+  },
+  "gearvn laptop": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://gearvn.com/collections/laptop"
+   ],
+   "seconds": 8.3,
+   "status": "answered"
+  },
+  "gearvn ssd": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://gearvn.com/collections/ssd-o-cung-the-ran"
+   ],
+   "seconds": 8.1,
+   "status": "answered"
+  },
+  "hacom laptop": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://hacom.vn/laptop"
+   ],
+   "seconds": 82.1,
+   "status": "answered"
+  },
+  "hacom ssd": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://hacom.vn/o-cung-ssd"
+   ],
+   "seconds": 82.4,
+   "status": "answered"
+  },
+  "hoangha laptop": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://hoanghapc.vn/laptop"
+   ],
+   "seconds": 9.8,
+   "status": "answered"
+  },
+  "hoangha ssd": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://hoanghapc.vn/o-cung-the-ran-ssd"
+   ],
+   "seconds": 9.4,
+   "status": "answered"
+  },
+  "memoryzone laptop": {
+   "error": null,
+   "requests": [
+    "GET https://memoryzone.com.vn/laptop"
+   ],
+   "seconds": 2.7,
+   "status": "answered"
+  },
+  "memoryzone ssd": {
+   "error": null,
+   "requests": [
+    "GET https://memoryzone.com.vn/ssd"
+   ],
+   "seconds": 2.6,
+   "status": "answered"
+  },
+  "thinkpro laptop": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://thinkpro.vn/laptop"
+   ],
+   "seconds": 9.2,
+   "status": "answered"
+  },
+  "thinkpro ssd": {
+   "error": null,
+   "requests": [
+    "CALL fetch_rendered_page https://thinkpro.vn/o-cung"
+   ],
+   "seconds": 10.2,
+   "status": "answered"
+  }
+ },
+ "responses": {
+  "CALL fetch_rendered_page https://gearvn.com/collections/laptop": {
+   "call": "fetch_rendered_page",
+   "file": "006-fetch_rendered_page-gearvn-com-collections-laptop.html.gz",
+   "status": 200
+  },
+  "CALL fetch_rendered_page https://gearvn.com/collections/ssd-o-cung-the-ran": {
+   "call": "fetch_rendered_page",
+   "file": "005-fetch_rendered_page-gearvn-com-collections-ssd-o-cung-the-ran.html.gz",
+   "status": 200
+  },
+  "CALL fetch_rendered_page https://hacom.vn/laptop": {
+   "call": "fetch_rendered_page",
+   "file": "004-fetch_rendered_page-hacom-vn-laptop.html.gz",
+   "status": 200
+  },
+  "CALL fetch_rendered_page https://hacom.vn/o-cung-ssd": {
+   "call": "fetch_rendered_page",
+   "file": "003-fetch_rendered_page-hacom-vn-o-cung-ssd.html.gz",
+   "status": 200
+  },
+  "CALL fetch_rendered_page https://hoanghapc.vn/laptop": {
+   "call": "fetch_rendered_page",
+   "file": "012-fetch_rendered_page-hoanghapc-vn-laptop.html.gz",
+   "status": 200
+  },
+  "CALL fetch_rendered_page https://hoanghapc.vn/o-cung-the-ran-ssd": {
+   "call": "fetch_rendered_page",
+   "file": "011-fetch_rendered_page-hoanghapc-vn-o-cung-the-ran-ssd.html.gz",
+   "status": 200
+  },
+  "CALL fetch_rendered_page https://thinkpro.vn/laptop": {
+   "call": "fetch_rendered_page",
+   "file": "010-fetch_rendered_page-thinkpro-vn-laptop.html.gz",
+   "status": 200
+  },
+  "CALL fetch_rendered_page https://thinkpro.vn/o-cung": {
+   "call": "fetch_rendered_page",
+   "file": "009-fetch_rendered_page-thinkpro-vn-o-cung.html.gz",
+   "status": 200
+  },
+  "CALL fetch_rendered_page https://www.anphatpc.com.vn/may-tinh-xach-tay-laptop.html": {
+   "call": "fetch_rendered_page",
+   "file": "008-fetch_rendered_page-www-anphatpc-com-vn-may-tinh-xach-tay-laptop-html.html.gz",
+   "status": 200
+  },
+  "CALL fetch_rendered_page https://www.anphatpc.com.vn/o-cung-hdd-ssd_dm1314.html": {
+   "call": "fetch_rendered_page",
+   "file": "007-fetch_rendered_page-www-anphatpc-com-vn-o-cung-hdd-ssd-dm1314-html.html.gz",
+   "status": 200
+  },
+  "GET https://memoryzone.com.vn/laptop": {
+   "encoding": "utf-8",
+   "file": "002-memoryzone-com-vn-laptop.html.gz",
+   "headers": {
+    "content-type": "text/html; charset=utf-8"
+   },
+   "status": 200,
+   "url": "https://memoryzone.com.vn/laptop"
+  },
+  "GET https://memoryzone.com.vn/ssd": {
+   "encoding": "utf-8",
+   "file": "001-memoryzone-com-vn-ssd.html.gz",
+   "headers": {
+    "content-type": "text/html; charset=utf-8"
+   },
+   "status": 200,
+   "url": "https://memoryzone.com.vn/ssd"
+  }
+ }
+}

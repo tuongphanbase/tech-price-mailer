@@ -2,6 +2,8 @@
 
 Offline checks for the price-trend lookup and the listing parser.
 """
+import os
+import tempfile
 import unittest
 from datetime import date, timedelta
 
@@ -97,6 +99,39 @@ class ParseListing(unittest.TestCase):
                          [("Laptop Dell Inspiron 15 3530 i5-1334U 16GB 512GB", "83.990.000")])
         self.assertEqual(items[0]["product_url"], "https://www.anphatpc.com.vn/laptop-dell-inspiron-3530.html")
 
+    def test_hacom_card_layout_2026_12(self):
+        # HACOM's card as of December 2026: image alt and an <h3> both carry
+        # the name, the price digits and the "đ" are separate elements, then
+        # the crossed-out price and the discount badge.
+        def card(slug, name, price, old, pct, sku):
+            return (
+                f"<div><a href='/{slug}'><img alt='{name}' src='/{slug}.jpg'></a>"
+                f"<a href='/{slug}'><h3>{name}</h3></a>"
+                f"<a href='/{slug}'><div><span>{price}</span><span>đ</span>"
+                f"<button>Mã: {sku}</button></div><div><span>{old}đ</span><span>-{pct}%</span></div></a>"
+                "<span>Sẵn hàng</span></div>"
+            )
+        html = _page(
+            card("ram-kingston-8gb", "Ram Laptop Kingston (KVR32S22S6/8) 8GB (1x8GB) DDR4 3200MHz",
+                 "2.089.000", "2.999.000", 30, "RAKT0273"),
+            card("ram-lexar-16gb", "RAM Laptop LEXAR (LD5S16G56C46ST-BGS) 16GB (1x16GB) DDR5 5600MHz",
+                 "6.890.000", "7.990.000", 14, "RALX0017"),
+        )
+        items = m.parse_listing(html, base_url="https://hacom.vn/ram-laptop")
+        self.assertEqual(
+            [(i["name"], i["price"], i["old_price"]) for i in items],
+            [("Ram Laptop Kingston (KVR32S22S6/8) 8GB (1x8GB) DDR4 3200MHz", "2.089.000", "2.999.000"),
+             ("RAM Laptop LEXAR (LD5S16G56C46ST-BGS) 16GB (1x16GB) DDR5 5600MHz", "6.890.000", "7.990.000")],
+        )
+        self.assertEqual(items[0]["product_url"], "https://hacom.vn/ram-kingston-8gb")
+
+    def test_hacom_check_page_is_recognised(self):
+        text = ("Chờ một chút... Kiểm tra bảo mật Đang kiểm tra kết nối của bạn "
+                "Để bảo vệ tài khoản và đơn hàng của bạn, HACOM cần xác nhận bạn là người dùng thật.")
+        pattern = m.CHALLENGE_TEXT_JS_RE.strip("/").rsplit("/", 1)[0]
+        self.assertRegex(text.lower(), pattern)
+        self.assertNotRegex("ram laptop tìm thấy 42 kết quả", pattern)
+
     def test_spec_label_names_rejected(self):
         for name in (
             "Ổ cứng: 512GB PCIe® 4.0 NVMe™ M.2 SSD",
@@ -143,3 +178,103 @@ class ParseListing(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CategoryCountReport(unittest.TestCase):
+    def test_short_categories_are_reported_and_saved(self):
+        cat = lambda site, key, label: {  # noqa: E731
+            "site": site, "site_label": site.upper(), "key": key, "label": label,
+            "url": f"https://example.com/{key}",
+        }
+        results = [
+            (cat("gearvn", "hdd", "HDD"), [{"name": "a"}], False, "<html>hdd page</html>"),
+            (cat("memoryzone", "ssd", "SSD"), [{"name": str(i)} for i in range(20)], False, "<html>ok</html>"),
+            (cat("hacom", "ram", "RAM Laptop"), [], True, None),
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            summary = os.path.join(d, "summary.md")
+            debug = os.path.join(d, "debug-html")
+            short = m.report_category_counts(results, summary_path=summary, debug_dir=debug, threshold=12)
+            self.assertEqual(short, [("GEARVN", "HDD", 1), ("HACOM", "RAM Laptop", 0)])
+            self.assertEqual(os.listdir(debug), ["gearvn-hdd.html"])
+            with open(os.path.join(debug, "gearvn-hdd.html"), encoding="utf-8") as f:
+                saved = f.read()
+            self.assertIn("parsed items: 1", saved)
+            self.assertIn("hdd page", saved)
+            with open(summary, encoding="utf-8") as f:
+                table = f.read()
+            self.assertIn("| GEARVN | HDD | 1 | short |", table)
+            self.assertIn("| MEMORYZONE | SSD | 20 |  |", table)
+            self.assertIn("| HACOM | RAM Laptop | 0 | error |", table)
+
+
+class StructuredListing(unittest.TestCase):
+    def test_jsonld_itemlist(self):
+        html = """<html><head><script type="application/ld+json">
+        {"@context":"https://schema.org","@type":"ItemList","itemListElement":[
+          {"@type":"ListItem","position":1,"item":{"@type":"Product","name":"HDD WD Blue 2TB 3.5 inch 7200RPM",
+            "url":"/products/hdd-wd-blue-2tb","image":["/img/a.jpg"],
+            "offers":{"@type":"Offer","price":"1650000","priceCurrency":"VND"}}},
+          {"@type":"ListItem","position":2,"item":{"@type":"Product","name":"HDD Seagate 4TB",
+            "url":"/products/hdd-seagate-4tb","offers":[{"@type":"AggregateOffer","lowPrice":2890000,"highPrice":3190000}]}}
+        ]}</script></head><body></body></html>"""
+        items = m.parse_structured_listing(html, base_url="https://gearvn.com/collections/hdd")
+        self.assertEqual([i["price"] for i in items], ["1.650.000", "2.890.000"])
+        self.assertEqual(items[0]["product_url"], "https://gearvn.com/products/hdd-wd-blue-2tb")
+        self.assertEqual(items[0]["image_url"], "https://gearvn.com/img/a.jpg")
+        self.assertEqual(items[1]["old_price"], "3.190.000")
+
+    def test_microdata(self):
+        html = """<div itemscope itemtype="http://schema.org/Product">
+          <a itemprop="url" href="/ram-laptop-kingston-8gb"><span itemprop="name">RAM Laptop Kingston 8GB DDR4 3200MHz</span></a>
+          <span itemprop="price" content="1290000">1.290.000₫</span></div>
+          <div itemscope itemtype="https://schema.org/Product"><span itemprop="name">No price item</span></div>"""
+        items = m.parse_structured_listing(html, base_url="https://memoryzone.com.vn/ram-laptop")
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["price"], "1.290.000")
+        self.assertEqual(items[0]["product_url"], "https://memoryzone.com.vn/ram-laptop-kingston-8gb")
+
+    def test_page_without_structured_data(self):
+        self.assertEqual(m.parse_structured_listing("<html><body><p>1.000.000đ</p></body></html>"), [])
+
+
+GEARVN_CARDS = """
+<div data-testid="catalog-product-grid">
+ <a href="/products/wd-hdd-4tb-blue-5400rpm"><div><img alt="Ổ Cứng HDD WD 4TB Blue" src="https://product.hstatic.net/wd4tb.png"></div>
+  <div data-slot="product-card-content"><div><div><p>Ổ Cứng HDD WD 4TB Blue</p></div>
+   <div data-slot="product-specs"><span><span>256 MB</span></span><span><span>4 TB</span></span>
+    <span><span>Sata 3 (3.5inch)</span></span><span><span>SATA III</span></span><span><span>3.5 inch</span></span></div></div>
+   <div><div><span>5.890.000đ</span><span>-3%</span></div><span>5.690.000đ</span>
+    <span aria-hidden="true" data-slot="product-promotion"></span></div></div>
+  <div><button type="button">Thêm vào so sánh</button></div></a>
+ <a href="/products/wd-hdd-2tb-black"><div><img alt="Ổ Cứng HDD WD 2TB Black" src="https://product.hstatic.net/wd2tb.png"></div>
+  <div data-slot="product-card-content"><div><div><p>Ổ Cứng HDD WD 2TB Black</p></div>
+   <div data-slot="product-specs"><span><span>2 TB</span></span></div></div>
+   <div><span>Liên hệ tư vấn</span></div></div></a>
+ <a href="/products/nguon-fsp-650w"><div><img alt="Nguồn FSP 650W" src="https://product.hstatic.net/fsp.png"></div>
+  <div data-slot="product-card-content"><div><div><p>Nguồn máy tính FSP VIC WD 650W - 80 Plus</p></div></div>
+   <div><div><span>1.090.000đ</span></div><span>990.000đ</span>
+    <span data-slot="product-promotion">Quà tặng 150.000đ</span></div></div></a>
+</div>"""
+
+
+class ProductCards(unittest.TestCase):
+    def test_gearvn_cards(self):
+        items = m.parse_product_cards(GEARVN_CARDS, base_url="https://gearvn.com/collections/hdd-o-cung-pc")
+        self.assertEqual([i["name"] for i in items], ["Ổ Cứng HDD WD 4TB Blue", "Nguồn máy tính FSP VIC WD 650W - 80 Plus"])
+        self.assertEqual((items[0]["price"], items[0]["old_price"]), ("5.690.000", "5.890.000"))
+        self.assertEqual((items[1]["price"], items[1]["old_price"]), ("990.000", "1.090.000"))
+        self.assertEqual(items[0]["product_url"], "https://gearvn.com/products/wd-hdd-4tb-blue-5400rpm")
+        self.assertEqual(items[0]["image_url"], "https://product.hstatic.net/wd4tb.png")
+
+    def test_text_parse_loses_these_cards(self):
+        # Why the card reader exists: the spec chips stop the text parse.
+        self.assertLess(len(m.parse_listing(GEARVN_CARDS, base_url="https://gearvn.com/x")), 2)
+
+    def test_page_without_cards(self):
+        self.assertEqual(m.parse_product_cards("<html><body><a href='/p'>RAM 8GB</a> 1.000.000đ</body></html>"), [])
+
+    def test_amd_a_series_chipsets(self):
+        self.assertEqual(m.extract_mainboard_specs("Bo Mạch Chủ Gigabyte A520M-K V2")["Chipset"], "A520M")
+        self.assertEqual(m.extract_mainboard_specs("Bo mạch chủ MSI PRO A620AM-B EVO (DDR5)")["Chipset"], "A620AM")
+        self.assertEqual(m.extract_mainboard_specs("Bo mạch chủ ASUS PRIME B760M-K (DDR5)")["Chipset"], "B760M")

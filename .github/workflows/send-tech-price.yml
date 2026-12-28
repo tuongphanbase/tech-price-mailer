@@ -50,8 +50,24 @@ jobs:
       - name: Generate email
         env:
           SEND_ONLY_ON_CHANGE: "true"
+          # The morning summary email (emailer-dashboard) carries the prices; this bot
+          # only emails when an item got 10% or more cheaper than in its last email.
+          BIG_DROPS_ONLY: "true"
+          BIG_DROP_PCT: "10"
           TIMEZONE: "Asia/Ho_Chi_Minh"
         run: python ram_ssd_laptop_price_emailer.py generate
+
+      - name: Keep the HTML of short categories for checking
+        # Pages that parsed fewer items than expected (see the job summary)
+        # are saved by the generate step; keep them for a week so the
+        # parser can be checked against what the site really showed.
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: debug-html
+          path: debug-html/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Warn that the Gmail secrets are missing
         if: env.HAS_GMAIL != 'true'
@@ -76,6 +92,7 @@ jobs:
           shopt -s nullglob
           if [ -f docs/price_history_latest.csv ]; then
             git add docs/price_history_latest.csv docs/*.html docs/dashboard-data/*.json
+            if [ -f docs/chart.json ]; then git add docs/chart.json; fi
             git diff --cached --quiet || git commit -m "Update price snapshot and dashboard [skip ci]"
             git push origin HEAD:main
           fi
