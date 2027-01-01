@@ -1,5 +1,5 @@
 {
- "caption": "3 món giảm giá nhiều nhất trong 30 ngày. Mức giá là giá chung của cả nhóm hàng, ngày đầu là 100. Các nhóm khác, trong 90 ngày: SSD -1,1%, HDD -0,4%, VGA không đổi, Mainboard +0,1%, Màn hình -1,2%. Xanh là giảm (có lợi khi mua), đỏ là tăng. Số nhỏ là mức thấp nhất và cao nhất.",
+ "caption": "3 món giảm giá nhiều nhất trong 30 ngày. Mức giá là giá chung của cả nhóm hàng, ngày đầu là 100. Các nhóm khác, trong 90 ngày: SSD -1,1%, HDD -0,4%, VGA không đổi, Mainboard +0,1%, Màn hình -0,3%. Xanh là giảm (có lợi khi mua), đỏ là tăng. Số nhỏ là mức thấp nhất và cao nhất.",
  "empty": "",
  "panels": [
   {
@@ -63,6 +63,10 @@
     [
      "2027-01-01",
      22690000.0
+    ],
+    [
+     "2027-01-02",
+     22690000.0
     ]
    ]
   },
@@ -72,22 +76,18 @@
    "value": "16.999.000 đ",
    "change": "▼ -34,6%",
    "tone": "good",
-   "since": "so với 02/12",
+   "since": "so với 04/12",
    "low": "16.999.000 đ",
    "high": "25.999.000 đ",
    "low_word": "thấp nhất",
    "high_word": "cao nhất",
-   "summary": "ASUS ROG Strix OLED XG27AQDMG (An Phát Computer): 16.999.000 đ, ▼ -34,6% so với 02/12 (thấp nhất 16.999.000 đ, cao nhất 25.999.000 đ)",
+   "summary": "ASUS ROG Strix OLED XG27AQDMG (An Phát Computer): 16.999.000 đ, ▼ -34,6% so với 04/12 (thấp nhất 16.999.000 đ, cao nhất 25.999.000 đ)",
    "step": true,
    "scale": [
     16999000.0,
     25999000.0
    ],
    "points": [
-    [
-     "2026-12-02",
-     25999000.0
-    ],
     [
      "2026-12-04",
      25999000.0
@@ -199,6 +199,10 @@
     [
      "2027-01-01",
      16999000.0
+    ],
+    [
+     "2027-01-02",
+     16999000.0
     ]
    ]
   },
@@ -263,25 +267,29 @@
     [
      "2027-01-01",
      25690000.0
+    ],
+    [
+     "2027-01-02",
+     25690000.0
     ]
    ]
   },
   {
    "title": "Mức giá Laptop",
    "detail": "",
-   "value": "96,9",
-   "change": "▼ -3,1%",
+   "value": "97,2",
+   "change": "▼ -2,8%",
    "tone": "good",
    "since": "so với 07/10",
-   "low": "96,9",
+   "low": "97,2",
    "high": "100,5",
    "low_word": "thấp nhất",
    "high_word": "cao nhất",
-   "summary": "Mức giá Laptop: 96,9, ▼ -3,1% so với 07/10 (thấp nhất 96,9, cao nhất 100,5)",
+   "summary": "Mức giá Laptop: 97,2, ▼ -2,8% so với 07/10 (thấp nhất 97,2, cao nhất 100,5)",
    "step": false,
    "scale": [
-    96.20285617075982,
-    101.22849583409453
+    96.32978043801077,
+    101.35542010134549
    ],
    "points": [
     [
@@ -626,7 +634,11 @@
     ],
     [
      "2027-01-01",
-     96.91855873816014
+     97.17240727266206
+    ],
+    [
+     "2027-01-02",
+     97.22822768136847
     ]
    ]
   },
@@ -991,6 +1003,10 @@
     [
      "2027-01-01",
      102.02782271824604
+    ],
+    [
+     "2027-01-02",
+     102.02782271824604
     ]
    ]
   },
@@ -1354,6 +1370,10 @@
     ],
     [
      "2027-01-01",
+     98.60318671820765
+    ],
+    [
+     "2027-01-02",
      98.60318671820765
     ]
    ]
