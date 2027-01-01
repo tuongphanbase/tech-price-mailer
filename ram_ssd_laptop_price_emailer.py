@@ -1869,7 +1869,7 @@ def _render_offer_cards(cat, color, columns=4):
 
 
 _PRICE_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-rt-toi>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1953,6 +1953,8 @@ _PRICE_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
     td.num::before { content: attr(data-label) ": "; color: var(--text-secondary); }
   }
 </style>
+<link rel="stylesheet" href="/retro/retro.css?v=3">
+<script src="/retro/retro.js?v=3" defer></script>
 </head>
 <body>
 <header class="appbar">
