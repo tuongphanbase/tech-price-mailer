@@ -277,19 +277,19 @@
   {
    "title": "Mức giá Laptop",
    "detail": "",
-   "value": "97,1",
-   "change": "▼ -2,9%",
+   "value": "97,2",
+   "change": "▼ -2,8%",
    "tone": "good",
    "since": "so với 07/10",
-   "low": "97,1",
+   "low": "97,2",
    "high": "100,5",
    "low_word": "thấp nhất",
    "high_word": "cao nhất",
-   "summary": "Mức giá Laptop: 97,1, ▼ -2,9% so với 07/10 (thấp nhất 97,1, cao nhất 100,5)",
+   "summary": "Mức giá Laptop: 97,2, ▼ -2,8% so với 07/10 (thấp nhất 97,2, cao nhất 100,5)",
    "step": false,
    "scale": [
-    96.3057180256676,
-    101.33135768900232
+    96.32836072838853,
+    101.35400039172325
    ],
    "points": [
     [
@@ -638,7 +638,7 @@
     ],
     [
      "2027-01-02",
-     97.12428244797572
+     97.16956785341758
     ]
    ]
   },
